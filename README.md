@@ -43,6 +43,8 @@ O armazenamento local usa App_Data/balneabilidade.json a partir do diretório de
 
 A [matriz de cobertura das US_001 a US_059](docs/cobertura-us-001-a-059.md) documenta o que existia, as entregas locais e as pendências de homologação.
 
+A [auditoria técnica da arquitetura v2.1](docs/auditoria-arquitetura-v2-1.md) registra a conformidade por área, a reorganização do código e os resultados da validação local. A migração está pausada e o [rascunho do Entity Framework](server/PersistenceDraft/) está isolado da aplicação.
+
 ## Validação
 
 Com a API em desenvolvimento e um arquivo de dados vazio dedicado ao teste, configure as três contas locais e rode:

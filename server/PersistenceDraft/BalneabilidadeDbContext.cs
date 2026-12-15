@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Balneabilidade.Infrastructure;
+namespace Balneabilidade.PersistenceDraft;
 
 public sealed class BalneabilidadeDbContext(DbContextOptions<BalneabilidadeDbContext> options) : DbContext(options)
 {

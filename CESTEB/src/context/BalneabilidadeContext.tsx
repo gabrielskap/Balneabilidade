@@ -1904,6 +1904,7 @@ export const BalneabilidadeProvider: React.FC<{
       auditoria,
       adicionarAuditoria,
       noticeMessage,
+      setNoticeMessage,
       showToast,
     ]
   );

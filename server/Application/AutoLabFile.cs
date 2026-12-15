@@ -81,7 +81,7 @@ public sealed class AutoLabFile(IOfficeStore store)
                 issues.Select(i => $"Registro {i.Row}: {i.Message}").ToArray(),
                 issues.Count == 0 ? "PENDENTE" : "INCONSISTENTE", null, [.. rows], [.. issues], input);
             state.Batches.Add(batch);
-            Workflow.Record(state, actor, "Importação AutoLab · Carga de arquivo local", batch.Id.ToString(), null,
+            OfficeAudit.Record(state, actor, "Importação AutoLab · Carga de arquivo local", batch.Id.ToString(), null,
                 new { Accepted = rows.Count, Rejected = issues.Count, batch.Status });
             if (issues.Count > 0) Communications.Notice(state, "Importação", "Arquivo local AutoLab com inconsistências.", batch.Id.ToString());
             return batch;

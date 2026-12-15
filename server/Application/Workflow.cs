@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Balneabilidade.Domain;
 using Microsoft.VisualBasic.FileIO;
 
@@ -66,7 +65,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             var batch = new Batch(Guid.NewGuid(), DateTimeOffset.UtcNow, actor, [.. samples], [.. issues],
                 issues.Count == 0 ? "PENDENTE" : "INCONSISTENTE", csv);
             state.Batches.Add(batch);
-            Record(state, actor, "Importar lote", batch.Id.ToString(), null, new { batch.Status, Accepted = samples.Count, Errors = issues.Count });
+            OfficeAudit.Record(state, actor, "Importar lote", batch.Id.ToString(), null, new { batch.Status, Accepted = samples.Count, Errors = issues.Count });
             if (issues.Count != 0)
                 Communications.Notice(state, "Importação", $"Lote com {issues.Count} inconsistência(s). Consulte os registros da carga.", batch.Id.ToString());
             return batch;
@@ -89,7 +88,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         }
         var updated = batch with { Status = approve ? "APROVADO" : "REJEITADO" };
         state.Batches[index] = updated;
-        Record(state, actor, "Revisar lote", id.ToString(), batch.Status, updated.Status);
+        OfficeAudit.Record(state, actor, "Revisar lote", id.ToString(), batch.Status, updated.Status);
         return updated;
     }, token);
 
@@ -104,7 +103,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             var previous = state.Restrictions.Find(r => r.PointCode == restriction.PointCode && r.End == restriction.End);
             if (previous is not null) state.Restrictions.Remove(previous);
             state.Restrictions.Add(restriction);
-            Record(state, actor, "Registrar ocorrência sanitária", restriction.PointCode, previous, restriction);
+            OfficeAudit.Record(state, actor, "Registrar ocorrência sanitária", restriction.PointCode, previous, restriction);
             return restriction;
         }, token);
     }
@@ -149,7 +148,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             if (draft is not null)
                 state.Bulletins[state.Bulletins.IndexOf(draft)] = draft with { Status = "REEMITIDO" };
             state.Bulletins.Add(bulletin);
-            Record(state, actor, source is null ? "Gerar boletim" : "Reemitir boletim", bulletin.Code, source?.Id, new { bulletin.Id, bulletin.Revision, reason });
+            OfficeAudit.Record(state, actor, source is null ? "Gerar boletim" : "Reemitir boletim", bulletin.Code, source?.Id, new { bulletin.Id, bulletin.Revision, reason });
             foreach (var point in BulletinPreparation.Inspect(state, end))
             {
                 var title = point.NewPoint ? "Ponto novo" : null;
@@ -185,7 +184,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             {
                 if (original.Status != "PUBLICADO") throw new WorkflowException("A revisão original não está mais vigente.", 409);
                 state.Bulletins[state.Bulletins.IndexOf(original)] = original with { Status = "SUBSTITUIDO" };
-                Record(state, actor, "Substituir boletim", original.Id.ToString(), original.Status, "SUBSTITUIDO");
+                OfficeAudit.Record(state, actor, "Substituir boletim", original.Id.ToString(), original.Status, "SUBSTITUIDO");
             }
             foreach (var row in previous.Points)
             {
@@ -197,7 +196,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             updated = updated with { PublishedAt = DateTimeOffset.UtcNow };
         }
         state.Bulletins[state.Bulletins.IndexOf(previous)] = updated;
-        Record(state, actor, action + " boletim", id.ToString(), previous.Status,
+        OfficeAudit.Record(state, actor, action + " boletim", id.ToString(), previous.Status,
             new { updated.Status, updated.Checklist, updated.ReviewNote });
         return updated;
     }, token);
@@ -212,7 +211,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         var previous = state.Flags[index];
         var updated = previous with { Installed = installed, UpdatedAt = DateTimeOffset.UtcNow };
         state.Flags[index] = updated;
-        Record(state, actor, "Registrar bandeira em campo", code, previous, updated);
+        OfficeAudit.Record(state, actor, "Registrar bandeira em campo", code, previous, updated);
         return updated;
     }, token);
 
@@ -234,12 +233,4 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
     private static bool Complete(ReviewChecklist? checklist) =>
         checklist is { SamplesChecked: true, ClassificationsChecked: true, ReadyForPortal: true };
 
-    public static void Record(OfficeState state, string actor, string action, string entity, object? before, object? after,
-        string? function = null, string? integrationResult = null)
-    {
-        var parts = action.Split(" · ", 2);
-        state.Audits.Add(new(Guid.NewGuid(), DateTimeOffset.UtcNow, actor, parts.Length == 2 ? parts[1] : action, entity,
-            before is null ? null : JsonSerializer.Serialize(before), after is null ? null : JsonSerializer.Serialize(after),
-            function ?? (parts.Length == 2 ? parts[0] : null), integrationResult));
-    }
 }

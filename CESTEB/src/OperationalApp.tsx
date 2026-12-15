@@ -7,7 +7,7 @@ import Subscriptions from './components/operations/Subscriptions'
 import './operations.css'
 
 const Office = lazy(() => import('./components/operations/Office'))
-const PublicPortal = lazy(async () => ({ default: (await import('./components/views/PortalPublicoView')).PortalOperacional }))
+const PublicPortal = lazy(() => import('./components/views/PortalOperacional'))
 
 function Login({ session, setSession }: { session: Session; setSession: (value: Session) => void }) {
   const [user, setUser] = useState('')

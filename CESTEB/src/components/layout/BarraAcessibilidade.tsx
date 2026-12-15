@@ -30,7 +30,7 @@ const lerPreferencias = (): Preferencias => {
   return PADRAO;
 };
 
-export const ATALHOS = [
+const ATALHOS = [
   { tecla: "1", label: "Ir para o conteúdo", alvo: "conteudo-principal" },
   { tecla: "2", label: "Ir para a consulta", alvo: "consulta" },
   { tecla: "3", label: "Ir para o rodapé", alvo: "rodape" },

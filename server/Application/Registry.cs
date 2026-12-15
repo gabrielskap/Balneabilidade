@@ -125,7 +125,7 @@ public sealed class Registry(IOfficeStore store, IReadOnlyList<CoastalTown> town
             input.RegisteredOn, sequence, coordinates.Input, memberships);
         var point = new Point(code, beach.Name, town.Name, coordinates.Latitude, coordinates.Longitude, Registration: registration);
         state.Points.Add(point);
-        Workflow.Record(state, actor, "Pontos de Balneabilidade · Cadastro", code, null, point);
+        OfficeAudit.Record(state, actor, "Pontos de Balneabilidade · Cadastro", code, null, point);
         return point;
     }, token);
 
@@ -165,7 +165,7 @@ public sealed class Registry(IOfficeStore store, IReadOnlyList<CoastalTown> town
         PointMembership[] memberships = [.. others, next];
         CheckExclusive(memberships, groupId => groups.GetValueOrDefault(groupId));
         state.Points[index] = state.Points[index] with { Registration = registration with { Memberships = memberships } };
-        Workflow.Record(state, actor, "Vínculos de pontos · " + (previous is null ? "Cadastro" : next.End != previous.End ? "Encerramento" : "Alteração"),
+        OfficeAudit.Record(state, actor, "Vínculos de pontos · " + (previous is null ? "Cadastro" : next.End != previous.End ? "Encerramento" : "Alteração"),
             code, previous, next);
         return next;
     }, token);
@@ -207,9 +207,9 @@ public sealed class Registry(IOfficeStore store, IReadOnlyList<CoastalTown> town
             Registration = registration is null ? null : registration with { Description = Text(input.Description, 100, "descrição"),
                 Reference = Text(input.Reference, 100, "local de referência"), Frequency = Frequency(input.Frequency), Coordinates = coordinates.Input } };
         state.Points[index] = next;
-        Workflow.Record(state, actor, "Pontos de Balneabilidade · Alteração", code, previous, next);
+        OfficeAudit.Record(state, actor, "Pontos de Balneabilidade · Alteração", code, previous, next);
         if (previous.Active != next.Active)
-            Workflow.Record(state, actor, "Pontos de Balneabilidade · Mudança de situação", code, previous.Active, next.Active);
+            OfficeAudit.Record(state, actor, "Pontos de Balneabilidade · Mudança de situação", code, previous.Active, next.Active);
         return next;
     }, token);
 
@@ -286,7 +286,7 @@ public sealed class Registry(IOfficeStore store, IReadOnlyList<CoastalTown> town
     {
         if (previous is null) rows.Add(next);
         else rows[rows.IndexOf(previous)] = next;
-        Workflow.Record(state, actor, name + (previous is null ? " · Cadastro" : " · Alteração"), id.ToString(), previous, next);
+        OfficeAudit.Record(state, actor, name + (previous is null ? " · Cadastro" : " · Alteração"), id.ToString(), previous, next);
     }
 }
 

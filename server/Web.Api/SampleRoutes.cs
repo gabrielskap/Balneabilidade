@@ -14,14 +14,14 @@ internal static class SampleRoutes
             s.Laboratories.Where(l => l.Active == true && (user.HasClaim("func", "BAL_OPERAR") || LabId(configuration) == l.Id))
                 .Select(l => new { l.Id, l.Name }).ToArray(), ct));
         results.MapPost("/manual", async (ResultEntry input, SampleRecords records, ClaimsPrincipal user, CancellationToken ct) =>
-            View(await records.Add(SampleRecords.Manual, input, user.Identity!.Name!, null, ct))).RequireAuthorization("BAL_OPERAR");
+            View(await records.Add(SampleRecords.Manual, input, EndpointSupport.Actor(user), null, ct))).RequireAuthorization("BAL_OPERAR");
         results.MapPost("/conveniado", async (ResultEntry input, SampleRecords records, ClaimsPrincipal user, CancellationToken ct) =>
         {
             Guid? scope = user.HasClaim("func", "BAL_OPERAR") ? null : LabId(configuration) ?? throw new WorkflowException("O laboratório da conta ainda não está vinculado.", 403);
-            return View(await records.Add(SampleRecords.Partner, input, user.Identity!.Name!, scope, ct));
+            return View(await records.Add(SampleRecords.Partner, input, EndpointSupport.Actor(user), scope, ct));
         });
         results.MapPost("/{id:guid}/correcoes", async (Guid id, ResultCorrection input, SampleRecords records, ClaimsPrincipal user, CancellationToken ct) =>
-            View(await records.Correct(id, input, user.Identity!.Name!, ct))).RequireAuthorization("BAL_OPERAR");
+            View(await records.Correct(id, input, EndpointSupport.Actor(user), ct))).RequireAuthorization("BAL_OPERAR");
         results.MapGet("/{id:guid}/laudos/{index:int}", (Guid id, int index, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
             store.Read<IResult>(s => s.LaboratoryResults.SingleOrDefault(r => r.Id == id && CanRead(r, user, configuration)) is { } result &&
                 index >= 0 && index < result.Files.Length

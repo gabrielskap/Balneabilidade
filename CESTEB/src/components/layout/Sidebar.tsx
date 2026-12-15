@@ -27,7 +27,7 @@ export type BalneabilidadeSubRouteId =
 
 export type ActiveTab = "portal-publico" | BalneabilidadeSubRouteId | string;
 
-export const balneabilidadeSubRoutes = [
+const balneabilidadeSubRoutes = [
   { id: "/balneabilidade/visao-geral", label: "Visão Geral", icon: "fas fa-tachometer-alt" },
   { id: "/balneabilidade/autolab-migracao", label: "AutoLab e Migração", icon: "fas fa-database" },
   { id: "/balneabilidade/pontos", label: "Pontos de Balneabilidade", icon: "fas fa-map-pin" },

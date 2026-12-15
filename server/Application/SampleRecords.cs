@@ -57,7 +57,7 @@ public sealed class SampleRecords(IOfficeStore store)
             var row = new LaboratoryResult(id, id, null, origin, sample, input.CollectedAt, DateTimeOffset.UtcNow,
                 actor, sampleCode, reportCode, lab?.Id, input.CollectionType, serviceOrder, files, null);
             state.LaboratoryResults.Add(row);
-            Workflow.Record(state, actor, "Resultados laboratoriais · Registro", id.ToString(), null, new { row.Origin, row.Sample });
+            OfficeAudit.Record(state, actor, "Resultados laboratoriais · Registro", id.ToString(), null, new { row.Origin, row.Sample });
             return row;
         }, token);
     }
@@ -81,7 +81,7 @@ public sealed class SampleRecords(IOfficeStore store)
             var updated = previous with { Id = version, Supersedes = previous.Id, EnteredAt = DateTimeOffset.UtcNow,
                 EnteredBy = actor, Reason = reason, Sample = previous.Sample with { Id = version.ToString(), Value = correction.Value, Qualifier = correction.Sign } };
             state.LaboratoryResults.Add(updated);
-            Workflow.Record(state, actor, "Resultados laboratoriais · Correção conveniada", id.ToString(), previous.Sample, new { updated.Sample, updated.Reason });
+            OfficeAudit.Record(state, actor, "Resultados laboratoriais · Correção conveniada", id.ToString(), previous.Sample, new { updated.Sample, updated.Reason });
             return updated;
         }, token);
     }

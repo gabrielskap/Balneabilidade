@@ -23,7 +23,7 @@ public sealed class Communications(IOfficeStore store, IReadOnlyList<CoastalTown
         {
             if (state.Recipients.Any(r => r.Kind == recipient.Kind && SameEmail(r, recipient))) return false;
             state.Recipients.Add(recipient);
-            Workflow.Record(state, "Cidadão (público)", "Destinatários · Solicitação de inscrição", recipient.Id.ToString(), null, null);
+            OfficeAudit.Record(state, "Cidadão (público)", "Destinatários · Solicitação de inscrição", recipient.Id.ToString(), null, null);
             return true;
         }, token);
     }
@@ -38,7 +38,7 @@ public sealed class Communications(IOfficeStore store, IReadOnlyList<CoastalTown
             throw new WorkflowException("Já existe um destinatário deste tipo com o e-mail informado.", 409);
         if (previous is null) state.Recipients.Add(recipient);
         else state.Recipients[state.Recipients.IndexOf(previous)] = recipient;
-        Workflow.Record(state, actor, "Destinatários · " + (previous is null ? "Cadastro" : "Alteração"), recipient.Id.ToString(),
+        OfficeAudit.Record(state, actor, "Destinatários · " + (previous is null ? "Cadastro" : "Alteração"), recipient.Id.ToString(),
             previous?.Active, recipient.Active);
         return recipient;
     }, token);

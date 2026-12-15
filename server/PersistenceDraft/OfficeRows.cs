@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Balneabilidade.Application;
 
-namespace Balneabilidade.Infrastructure;
+namespace Balneabilidade.PersistenceDraft;
 
 internal sealed class OfficeRow
 {

@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { API, request, timeLabel, type Session } from '../../api/balneabilidade'
+import { useRows } from './useRows'
 
 type Result = {
   id: string; origin: string; sample: { pointCode: string; indicator: string; qualifier: string; value: number; unit: string; laboratory: string }
@@ -11,26 +12,13 @@ type Laboratory = { id: string; name: string }
 type Issue = { id: string; createdAt: string; number: number; stage: string; reprocess: string; message: string }
 type IssueType = { code: string; stage: string; reprocess: string; description: string; note: string }
 
-function useData<T>(route: string, version = 0) {
-  const [data, setData] = useState<T>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    request<T>(route, { signal: controller.signal }).then((value) => { setData(value); setError('') }).catch((error: Error) => {
-      if (!controller.signal.aborted) setError(error.message)
-    })
-    return () => controller.abort()
-  }, [route, version])
-  return { data, error }
-}
-
-function Table<T>({ source, labels, row }: { source: { data?: T[]; error: string }; labels: string[]; row: (record: T) => ReactNode }) {
+function Table<T>({ source, labels, row }: { source: { rows?: T[]; error?: string }; labels: string[]; row: (record: T) => ReactNode }) {
   if (source.error) return <p className="operation-error" role="alert">{source.error}</p>
-  if (!source.data) return <p role="status">Carregando…</p>
-  if (!source.data.length) return <p>Nenhum registro encontrado.</p>
+  if (!source.rows) return <p role="status">Carregando…</p>
+  if (!source.rows.length) return <p>Nenhum registro encontrado.</p>
   return <div className="operation-table"><table>
     <thead><tr>{labels.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{source.data.map(row)}</tbody>
+    <tbody>{source.rows.map(row)}</tbody>
   </table></div>
 }
 
@@ -51,9 +39,9 @@ export function LaboratoryResults({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState({ success: '', error: '' })
   const [correction, setCorrection] = useState<Result>()
-  const results = useData<Result[]>('/resultados', version)
-  const laboratories = useData<Laboratory[]>('/resultados/laboratorios')
-  const types = useData<TypeOption[]>('/resultados/tipos-coleta')
+  const results = useRows<Result[]>('/resultados', version)
+  const laboratories = useRows<Laboratory[]>('/resultados/laboratorios')
+  const types = useRows<TypeOption[]>('/resultados/tipos-coleta')
   const technician = session.permissions.includes('BAL_OPERAR')
   const partner = origin === 'conveniado'
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -101,17 +89,17 @@ export function LaboratoryResults({ session }: { session: Session }) {
         <button aria-current={partner ? 'page' : undefined} onClick={() => setOrigin('conveniado')}>Conveniado</button>
       </nav>}
       {laboratories.error && <p role="alert" className="operation-error">{laboratories.error}</p>}
-      {partner && laboratories.data?.length === 0 && <p>É necessário um laboratório ativo e autorizado para registrar resultados conveniados.</p>}
-      <form key={origin} onSubmit={save}><fieldset className="operation-fieldset operation-grid" disabled={busy || partner && !laboratories.data?.length}>
+      {partner && laboratories.rows?.length === 0 && <p>É necessário um laboratório ativo e autorizado para registrar resultados conveniados.</p>}
+      <form key={origin} onSubmit={save}><fieldset className="operation-fieldset operation-grid" disabled={busy || partner && !laboratories.rows?.length}>
         <label>Código do ponto<input name="pointCode" required maxLength={64} /></label>
         <label>Data e hora da coleta<input name="collectedAt" type="datetime-local" required /></label>
         <label>Código da amostra<input name="sampleCode" required maxLength={80} /></label>
         <label>Código do laudo<input name="reportCode" required maxLength={80} /></label>
         {partner ? <label>Laboratório conveniado<select name="laboratoryId" required><option value="">Selecione</option>
-          {laboratories.data?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label> :
+          {laboratories.rows?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label> :
           <><label>Laboratório<input name="laboratoryName" required maxLength={120} /></label>
             <label>Tipo de coleta<select name="type" required><option value="">Selecione</option>
-              {types.data?.map((type) => <option key={type.code} value={type.code}>{type.name}</option>)}</select></label>
+              {types.rows?.map((type) => <option key={type.code} value={type.code}>{type.name}</option>)}</select></label>
             <label>Ordem de serviço<input name="serviceOrder" required maxLength={100} /></label></>}
         <label>Parâmetro<select name="indicator" required><option value="">Selecione</option><option>ENTEROCOCOS</option><option>ECOLI</option><option>COLIFORMES</option></select></label>
         <label>Unidade padrão<select name="unit" required><option value="">Selecione</option><option>UFC/100ML</option><option>NMP/100ML</option></select></label>
@@ -141,7 +129,7 @@ export function LaboratoryResults({ session }: { session: Session }) {
 }
 
 function DuplicateResults({ version }: { version: number }) {
-  const duplicates = useData<Duplicate[]>('/resultados/duplicidades', version)
+  const duplicates = useRows<Duplicate[]>('/resultados/duplicidades', version)
   return <section className="operation-panel"><h2>Comparação de duplicidades</h2>
     <Table source={duplicates} labels={['Amostra', 'Ponto', 'Parâmetro', 'Comparação']} row={(item) =>
       <tr key={item.results[0].id}><td>{item.key.sampleCode}</td><td>{item.key.pointCode}</td><td>{item.key.indicator}</td>
@@ -153,9 +141,9 @@ function DuplicateResults({ version }: { version: number }) {
 
 export function ImportReferences() {
   const [view, setView] = useState('catalogo')
-  const catalog = useData<IssueType[]>('/importacao/catalogo')
-  const errors = useData<Issue[]>('/importacao/inconsistencias')
-  const types = useData<TypeOption[]>('/resultados/tipos-coleta')
+  const catalog = useRows<IssueType[]>('/importacao/catalogo')
+  const errors = useRows<Issue[]>('/importacao/inconsistencias')
+  const types = useRows<TypeOption[]>('/resultados/tipos-coleta')
   return <section className="operation-panel">
     <nav className="operation-actions" aria-label="Consultas de importação">
       {[['catalogo', 'Catálogo de inconsistências'], ['ocorrencias', 'Inconsistências dos lotes'], ['coleta', 'Tipos de coleta AutoLab']].map(([id, label]) =>

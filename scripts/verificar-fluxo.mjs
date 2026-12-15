@@ -17,6 +17,10 @@ const client = () => {
       else cookies.set(name, pair)
     }
     if (response.status !== status) assert.fail(method + ' ' + route + ' retornou ' + response.status + ' — ' + await response.text())
+    if (status === 401 || status === 403) {
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.match(response.headers.get('content-type') ?? '', /^application\/problem\+json\b/)
+    }
     if (response.headers.get('content-type')?.includes('json')) {
       const json = await response.json()
       if (json.csrfToken) token = json.csrfToken
