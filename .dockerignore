@@ -1,0 +1,10 @@
+.git
+.dotnet
+.dotnet-sdk.zip
+.env
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/App_Data
+Modelagem_Balneabilidade_Proposta_v2

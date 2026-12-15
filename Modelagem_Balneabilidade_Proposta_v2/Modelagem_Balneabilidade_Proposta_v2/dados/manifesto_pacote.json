@@ -1,0 +1,392 @@
+[
+  {
+    "arquivo": "dados/decisoes.json",
+    "bytes": 20966,
+    "sha256": "b2a359fc140c1b8a0f44747761a70f7b36844493e747315f4dd72e40a71fc8a5"
+  },
+  {
+    "arquivo": "dados/fontes.json",
+    "bytes": 31781,
+    "sha256": "7de73093a355a8a6525e897501ef465132dd418b7deafef31aeb91b1d804b49c"
+  },
+  {
+    "arquivo": "dados/integracoes.json",
+    "bytes": 59541,
+    "sha256": "5b661778bdca67f58ef6ffeb23241bc879ea99f1d3c7f9c13131702f207e04a8"
+  },
+  {
+    "arquivo": "dados/modelo.json",
+    "bytes": 967257,
+    "sha256": "3f3b93ba79bf2ee738646f3e07170e220b45b8a8869f55cc04ad72f6a434ab70"
+  },
+  {
+    "arquivo": "dados/verificacao.json",
+    "bytes": 4761,
+    "sha256": "f39fb2f15d7e7ee7d2d3e4f148b5a0829e56558a4eefe10bfeca0a75f6002aa8"
+  },
+  {
+    "arquivo": "diagramas/conceitual.dot",
+    "bytes": 6000,
+    "sha256": "122ea5262806c9868367a41993ca2a26ea74d0635f8ff4ec56ffc5c4388dff2b"
+  },
+  {
+    "arquivo": "diagramas/conceitual.mmd",
+    "bytes": 2369,
+    "sha256": "6ae9b74f4f43fd49c0bf730231039ff092088d08e833c782dc2d2b7cffaa8a11"
+  },
+  {
+    "arquivo": "diagramas/conceitual.svg",
+    "bytes": 78924,
+    "sha256": "992df6afe16d1fb39d0a40ffbd89ddca8237eadf545fb05c27dbada01c66db91"
+  },
+  {
+    "arquivo": "diagramas/fisico_01.dot",
+    "bytes": 8947,
+    "sha256": "8018aff039999299da55d5ccc4dff5375719816a77d3e09839c102f4d7d84687"
+  },
+  {
+    "arquivo": "diagramas/fisico_01.mmd",
+    "bytes": 3072,
+    "sha256": "1e61c705318e5a60e36e56024548e67bcad3380654e336ab52d83b4d972c3288"
+  },
+  {
+    "arquivo": "diagramas/fisico_01.svg",
+    "bytes": 37700,
+    "sha256": "f7022f8a15b83e0a3480883d6ce00a97d0f63aaa9e74c969c1f0fc4b54c04a97"
+  },
+  {
+    "arquivo": "diagramas/fisico_02.dot",
+    "bytes": 4122,
+    "sha256": "3233180848ccf3640f44531b55e076eacf8b71e29ac3e54eb82487d452f49d80"
+  },
+  {
+    "arquivo": "diagramas/fisico_02.mmd",
+    "bytes": 1352,
+    "sha256": "8a5cb17e225203c7cdcf63c490e9ae64e9ca7583ec052806616cbe2b41d83c3c"
+  },
+  {
+    "arquivo": "diagramas/fisico_02.svg",
+    "bytes": 14939,
+    "sha256": "e238af942f96de56fb854a7993fcae12220dd3c7343374ee9f2ba8c2f2132bd2"
+  },
+  {
+    "arquivo": "diagramas/fisico_03.dot",
+    "bytes": 11873,
+    "sha256": "552cb7e732fc281901bd1afa7906e5897cbf6e2a0bdb500f2f40b865989b29b5"
+  },
+  {
+    "arquivo": "diagramas/fisico_03.mmd",
+    "bytes": 4459,
+    "sha256": "418aec8a34b1bf14da1ffbcb7842fd5266ebb24c5edea85199277a1d641f36e5"
+  },
+  {
+    "arquivo": "diagramas/fisico_03.svg",
+    "bytes": 52967,
+    "sha256": "a6204072a1d562e2007fda6e4a6659df0b7e69c4a1e3d26b175910d4fbe9c6d7"
+  },
+  {
+    "arquivo": "diagramas/fisico_04.dot",
+    "bytes": 14668,
+    "sha256": "d6f7806ff300516ad0c666a671999827a5f0bae093f8858afc25c143a417a679"
+  },
+  {
+    "arquivo": "diagramas/fisico_04.mmd",
+    "bytes": 5551,
+    "sha256": "209aa78227150197643210b9edccee223286d615881ed45637a6cc3466b2315f"
+  },
+  {
+    "arquivo": "diagramas/fisico_04.svg",
+    "bytes": 61954,
+    "sha256": "c23fa819da3aa2e55b9d04598a8366dc635e765796cc86b3e77ee2b10da66219"
+  },
+  {
+    "arquivo": "diagramas/fisico_05.dot",
+    "bytes": 9138,
+    "sha256": "518b3eadef3432e48459cb5ebe3492edad57b2ffee77607ecd129032776ceb79"
+  },
+  {
+    "arquivo": "diagramas/fisico_05.mmd",
+    "bytes": 3261,
+    "sha256": "8e9dfbcf8452219b15337a2e49a79a8fda2384c375d99e50e4373641bbfab6a2"
+  },
+  {
+    "arquivo": "diagramas/fisico_05.svg",
+    "bytes": 39236,
+    "sha256": "63da6f64cf4909d4b39c607eea856ce2e87804c406fe2f74f5eb2467788f587c"
+  },
+  {
+    "arquivo": "diagramas/fisico_06.dot",
+    "bytes": 5523,
+    "sha256": "037826960b7c9719112d7edd9d086d99e049a4b74893ff5bc8c993e74f5b8bac"
+  },
+  {
+    "arquivo": "diagramas/fisico_06.mmd",
+    "bytes": 1946,
+    "sha256": "f96020f8ac0c8ed8e6c24bbd9706955f2cab91a7c3bc4f7174d7e05557ac9fcd"
+  },
+  {
+    "arquivo": "diagramas/fisico_06.svg",
+    "bytes": 22684,
+    "sha256": "8fa92eb5900e92e6f48da8b155c2fd18d1ec936c939e2da627ff4193c3b21abe"
+  },
+  {
+    "arquivo": "diagramas/fisico_07.dot",
+    "bytes": 6064,
+    "sha256": "dd73e4bb58dbae0ffcef447a3e675722008f999ce82148a1bedc8bda2f9dadd9"
+  },
+  {
+    "arquivo": "diagramas/fisico_07.mmd",
+    "bytes": 2175,
+    "sha256": "3982ea39e6a4ed684c4715a9b9956f9a1dca0ca8f91a5cda8c1cea36323a45cd"
+  },
+  {
+    "arquivo": "diagramas/fisico_07.svg",
+    "bytes": 24825,
+    "sha256": "c84bd0d07cd4398ce70ac0ff24543cbbb9ba480b7153036fbea9a21f0805f045"
+  },
+  {
+    "arquivo": "diagramas/fisico_08.dot",
+    "bytes": 9437,
+    "sha256": "525aa7e3fa9b3ffd2fade2ee6bbac5b7905a46f4cbeaa69dd62bb6cb81e9fe8a"
+  },
+  {
+    "arquivo": "diagramas/fisico_08.mmd",
+    "bytes": 3159,
+    "sha256": "0a3c7569f3dd643fcc9c5875fb97b12720a78a2e594a45ca609d62cd048c9696"
+  },
+  {
+    "arquivo": "diagramas/fisico_08.svg",
+    "bytes": 39143,
+    "sha256": "dc776776ee66d70e3a44a281ede6867f7d188288a8d99e3aebebe8951fb6baba"
+  },
+  {
+    "arquivo": "diagramas/fisico_09.dot",
+    "bytes": 2179,
+    "sha256": "7e19afa76d4f7a10fb4225ed0026308e42c3ed8e5c1543a27c8c18279599c9ea"
+  },
+  {
+    "arquivo": "diagramas/fisico_09.mmd",
+    "bytes": 717,
+    "sha256": "d074a6e97c4b4abe69e14f32074f0288c2fbbc8513a8a11a1b5398eca8aa8cb7"
+  },
+  {
+    "arquivo": "diagramas/fisico_09.svg",
+    "bytes": 7034,
+    "sha256": "5a83b44790d51d786ed2be9df485b9e6302d91acdafa37993638aca360bb30e9"
+  },
+  {
+    "arquivo": "diagramas/integracoes_00.dot",
+    "bytes": 4013,
+    "sha256": "8fd5d1959dddb0c4829a519883a4bfb255b9990b37359df9a83575544b2d6e54"
+  },
+  {
+    "arquivo": "diagramas/integracoes_00.mmd",
+    "bytes": 946,
+    "sha256": "98accbe7624d2a8a7714d6622287dd9d053b0d766ec983ba0b3842a84ad519c9"
+  },
+  {
+    "arquivo": "diagramas/integracoes_00.svg",
+    "bytes": 10482,
+    "sha256": "93029a4dea5c0f05e8183a1374ff61f1a94ec875abeb6eb9e3c5235faf46df7e"
+  },
+  {
+    "arquivo": "diagramas/logico_00.dot",
+    "bytes": 4009,
+    "sha256": "d3168a87bac5474434a61f70607a157efd14b29ef0dc711daca0a124adfd09d0"
+  },
+  {
+    "arquivo": "diagramas/logico_00.mmd",
+    "bytes": 946,
+    "sha256": "98accbe7624d2a8a7714d6622287dd9d053b0d766ec983ba0b3842a84ad519c9"
+  },
+  {
+    "arquivo": "diagramas/logico_00.svg",
+    "bytes": 10478,
+    "sha256": "76451e5bd5a493bb2e210e71767e3fdacfb848175a2783c56d9ca6d4e39427df"
+  },
+  {
+    "arquivo": "diagramas/logico_01.dot",
+    "bytes": 9235,
+    "sha256": "cc5b6a2d50aa708f67e7504afb7627c195777776e33107effe7846f8236c53a7"
+  },
+  {
+    "arquivo": "diagramas/logico_01.mmd",
+    "bytes": 3072,
+    "sha256": "1e61c705318e5a60e36e56024548e67bcad3380654e336ab52d83b4d972c3288"
+  },
+  {
+    "arquivo": "diagramas/logico_01.svg",
+    "bytes": 37984,
+    "sha256": "eecb19511760c65f90b2404165c299c588c6c9931b9e226c583def25db84491e"
+  },
+  {
+    "arquivo": "diagramas/logico_02.dot",
+    "bytes": 4189,
+    "sha256": "9930763af354b4aa647dce9028a37a823cac4b2cac7640e5ba3d40f27158a0c2"
+  },
+  {
+    "arquivo": "diagramas/logico_02.mmd",
+    "bytes": 1352,
+    "sha256": "8a5cb17e225203c7cdcf63c490e9ae64e9ca7583ec052806616cbe2b41d83c3c"
+  },
+  {
+    "arquivo": "diagramas/logico_02.svg",
+    "bytes": 15045,
+    "sha256": "3d8491e9924f69c878aa474f3e40fc828b30f9016a1ae80482be80e57de2a2f1"
+  },
+  {
+    "arquivo": "diagramas/logico_03.dot",
+    "bytes": 11865,
+    "sha256": "83d9db4f7065a293f44126ce5142af8ff082babbf004ae02478fe108b791749a"
+  },
+  {
+    "arquivo": "diagramas/logico_03.mmd",
+    "bytes": 4459,
+    "sha256": "418aec8a34b1bf14da1ffbcb7842fd5266ebb24c5edea85199277a1d641f36e5"
+  },
+  {
+    "arquivo": "diagramas/logico_03.svg",
+    "bytes": 52975,
+    "sha256": "c9c067b91a441904ed11974c70215d017002136f0d94ccd8c9da073c5f99fcf2"
+  },
+  {
+    "arquivo": "diagramas/logico_04.dot",
+    "bytes": 14625,
+    "sha256": "00f1a97557ec6d391f364233a5967e9726e0e10f9c6ddfe2b51cd702ac39e79a"
+  },
+  {
+    "arquivo": "diagramas/logico_04.mmd",
+    "bytes": 5551,
+    "sha256": "209aa78227150197643210b9edccee223286d615881ed45637a6cc3466b2315f"
+  },
+  {
+    "arquivo": "diagramas/logico_04.svg",
+    "bytes": 61956,
+    "sha256": "91eaf4da96c6276bc120db46b0c2cee28ebccc8b08edea0a469b4eebb3b01e74"
+  },
+  {
+    "arquivo": "diagramas/logico_05.dot",
+    "bytes": 9333,
+    "sha256": "4afad9f3ee802b75939ad83cd3d7627823367c5662f2eb7e77b4c0427ecafcfc"
+  },
+  {
+    "arquivo": "diagramas/logico_05.mmd",
+    "bytes": 3261,
+    "sha256": "8e9dfbcf8452219b15337a2e49a79a8fda2384c375d99e50e4373641bbfab6a2"
+  },
+  {
+    "arquivo": "diagramas/logico_05.svg",
+    "bytes": 39360,
+    "sha256": "fe2aeb07e243266bc568e9352e53b5982a1e838aa5b1f974dc2823415d002e74"
+  },
+  {
+    "arquivo": "diagramas/logico_06.dot",
+    "bytes": 5631,
+    "sha256": "f72a1cf9e9667780e3df58dbcce2e320a882cdaa32f9ba50a3f58458f1b9858c"
+  },
+  {
+    "arquivo": "diagramas/logico_06.mmd",
+    "bytes": 1946,
+    "sha256": "f96020f8ac0c8ed8e6c24bbd9706955f2cab91a7c3bc4f7174d7e05557ac9fcd"
+  },
+  {
+    "arquivo": "diagramas/logico_06.svg",
+    "bytes": 22843,
+    "sha256": "09103b1e3b9f07dff3344077e33661bcdea6686ac21b0c9eeede43bbab740c17"
+  },
+  {
+    "arquivo": "diagramas/logico_07.dot",
+    "bytes": 6091,
+    "sha256": "e3c9f6d21f450a627c78e7b640a53cc9053c73cb7041643c75fe1cbcb3cd4d20"
+  },
+  {
+    "arquivo": "diagramas/logico_07.mmd",
+    "bytes": 2175,
+    "sha256": "3982ea39e6a4ed684c4715a9b9956f9a1dca0ca8f91a5cda8c1cea36323a45cd"
+  },
+  {
+    "arquivo": "diagramas/logico_07.svg",
+    "bytes": 24829,
+    "sha256": "4c6ce5401dc12c4c6eb3f4b362f332b2dde9411dc9c48502b47eaefb7c33f72e"
+  },
+  {
+    "arquivo": "diagramas/logico_08.dot",
+    "bytes": 9754,
+    "sha256": "43e813662fc7de3137f5c59ca272719ceabfd0d1e35d6a6ce5fbc64855a89c5b"
+  },
+  {
+    "arquivo": "diagramas/logico_08.mmd",
+    "bytes": 3159,
+    "sha256": "0a3c7569f3dd643fcc9c5875fb97b12720a78a2e594a45ca609d62cd048c9696"
+  },
+  {
+    "arquivo": "diagramas/logico_08.svg",
+    "bytes": 39488,
+    "sha256": "9a9bbea5483395bca729d1b6e56dbceb63b340ecbd793583d133896bf5b6c60e"
+  },
+  {
+    "arquivo": "diagramas/logico_09.dot",
+    "bytes": 2104,
+    "sha256": "f123b3bbecfb9a332c3c12372f1ebd2151b530879e52b0bd91ac4256cf8f57ba"
+  },
+  {
+    "arquivo": "diagramas/logico_09.mmd",
+    "bytes": 717,
+    "sha256": "d074a6e97c4b4abe69e14f32074f0288c2fbbc8513a8a11a1b5398eca8aa8cb7"
+  },
+  {
+    "arquivo": "diagramas/logico_09.svg",
+    "bytes": 6971,
+    "sha256": "d835ce9ecce75dfcd79c2a31b4dd7a821eafbf98eb732aa305d94ee822300f4b"
+  },
+  {
+    "arquivo": "dicionario.html",
+    "bytes": 624501,
+    "sha256": "b00f445cf7cead0123ced5a620c309a23d59ae33ca2272690fd5b26353affe40"
+  },
+  {
+    "arquivo": "index.html",
+    "bytes": 40292,
+    "sha256": "0222ceca5c04e3feb6a70c2cb3c3c5f0b068a50d36a564ad4521fa08282d9f6e"
+  },
+  {
+    "arquivo": "integracoes.html",
+    "bytes": 37442,
+    "sha256": "dc62ee0d115ac4f9ec53cdb7d196a5ba4c0dd62285d7a93110ba590cebffbefc"
+  },
+  {
+    "arquivo": "LEIA-ME.txt",
+    "bytes": 2839,
+    "sha256": "6eebbb5f7cc1685017539177950077e9fad7c2128f2af065401b1d762ad6890a"
+  },
+  {
+    "arquivo": "logico.html",
+    "bytes": 625096,
+    "sha256": "349e2688b14539a192574d71c9a8b561dfb02de37582d430802fdf684cf181a4"
+  },
+  {
+    "arquivo": "rastreabilidade.html",
+    "bytes": 832985,
+    "sha256": "ae26b85f249108f4aa7fde342d964c4f17b25829782932f159c4e48bdf1b9291"
+  },
+  {
+    "arquivo": "sql/01_Estrutura_Proposta.sql",
+    "bytes": 67185,
+    "sha256": "ff7d27f536afb78af2faac55480b745cc7ef0f39204aef38a81f2419fdddf9bb"
+  },
+  {
+    "arquivo": "sql/02_Projecoes_Propostas.sql",
+    "bytes": 1202,
+    "sha256": "802658d022ed5a738655651697e606c5c8f8aa6859ba563aabb69e9480ab0720"
+  },
+  {
+    "arquivo": "sql/03_Carga_Tipos_Coleta.sql",
+    "bytes": 341,
+    "sha256": "f06ad2de0bfc000c2a45a471f98724f51fc01557a80e82aeadc6baf1f64536d8"
+  },
+  {
+    "arquivo": "validacao.html",
+    "bytes": 25044,
+    "sha256": "8ba07e5638d26eb8e787044fbf28b72d46e6cc0896b729b8acc52409bcf0edd9"
+  }
+]

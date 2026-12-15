@@ -1,0 +1,141 @@
+erDiagram
+  bal_TB_CatgBaln {
+    int NumCategoria PK
+    varchar_40_ DesCatg
+    varchar_2_ SglCatg
+  }
+  bal_TB_ClassifAnualBaln {
+    varchar_40_ DesClassifAnual
+    int NumClassifAnual PK
+  }
+  bal_TB_ClassifBaln {
+    varchar_40_ DesSubcatg
+    varchar_2_ SglSubcatg
+    int NumClassif PK
+    int NumCategoria FK
+  }
+  bal_TB_ClassifOmsBaln {
+    varchar_40_ DesClassifOms
+    int NumClassifOms PK
+  }
+  bal_TB_ConvrUnidBaln {
+    int NumUnidOrigem
+    int NumUnidDestino
+    decimal_20_10_ ValFator
+    varchar_500_ DesFormula
+    varchar_200_ DesConversao
+    char_1_ SitRegistro
+    bigint NumConversao PK
+    uniqueidentifier HexParmt
+    date DatInicVignc
+    date DatFimVignc
+    varchar_50_ DesVersaoRegra
+  }
+  bal_TB_CritAnMensBaln {
+    varchar_1000_ DesCriterio
+    uniqueidentifier HexParmt
+    int NumUniddMedda
+    varchar_2_ SglSinal
+    decimal_20_10_ ValReferencia
+    varchar_2_ SglSinalInic
+    decimal_7_4_ ValPercInic
+    varchar_2_ SglSinalFim
+    decimal_7_4_ ValPercFim
+    int NumClassifAnual FK
+    date DatInicVignc
+    date DatFimVignc
+    bigint NumCritAplic PK
+  }
+  bal_TB_CritAnSemBaln {
+    varchar_1000_ DesCriterio
+    int NumClassif FK
+    varchar_2_ SglSinalInic
+    decimal_7_4_ ValPercInic
+    varchar_2_ SglSinalFim
+    decimal_7_4_ ValPercFim
+    int NumClassifAnual FK
+    date DatInicVignc
+    date DatFimVignc
+    bigint NumCritAplic PK
+  }
+  bal_TB_CritAplicBaln {
+    bigint NumCritAplic PK
+    varchar_20_ CodTipoCriterio
+    varchar_50_ DesVersaoRegra
+    datetime2_0_ DatRegistro
+  }
+  bal_TB_CritOmsBaln {
+    varchar_1000_ DesCriterio
+    uniqueidentifier HexParmt
+    int NumUniddMedda
+    varchar_2_ SglSinalInic
+    decimal_20_10_ ValInic
+    varchar_2_ SglSinalFim
+    decimal_20_10_ ValFim
+    int NumClassifOms FK
+    date DatInicVignc
+    date DatFimVignc
+    bigint NumCritAplic PK
+  }
+  bal_TB_PadroMensBaln {
+    uniqueidentifier HexParmt
+    int NumUniddMedda
+    varchar_2_ SglSinal
+    decimal_20_10_ ValReferencia
+    int NumClassif FK
+    varchar_2000_ DesLegislacao
+    date DatInicVignc
+    date DatFimVignc
+    bigint NumCritAplic PK
+  }
+  bal_TB_PadroSemBaln {
+    uniqueidentifier HexParmt
+    int NumUniddMedda
+    varchar_2_ SglSinal
+    decimal_20_10_ ValReferencia
+    decimal_7_4_ ValPercColetas
+    bit FlgUltimaColeta
+    int NumClassif FK
+    varchar_2000_ DesLegislacao
+    date DatInicVignc
+    date DatFimVignc
+    bigint NumCritAplic PK
+  }
+  bal_TB_TipoBoletimBaln {
+    tinyint NumTipoBoletim PK
+    varchar_30_ DesTipoBoletim
+    char_1_ SitRegistro
+  }
+  bal_TB_TipoColetaBaln {
+    tinyint CodTipoColeta PK
+    varchar_50_ DesTipoColeta
+  }
+  externo_ParametroAutoLab {
+    uniqueidentifier HexParmt
+  }
+  externo_UnidadeAutoLab {
+    int NumUniddMedda
+  }
+  bal_TB_CatgBaln ||--o{ bal_TB_ClassifBaln : "NumCategoria"
+  bal_TB_CritAplicBaln ||--o| bal_TB_PadroMensBaln : "NumCritAplic"
+  externo_ParametroAutoLab ||..o{ bal_TB_PadroMensBaln : "HexParmt"
+  externo_UnidadeAutoLab ||..o{ bal_TB_PadroMensBaln : "NumUniddMedda"
+  bal_TB_ClassifBaln ||--o{ bal_TB_PadroMensBaln : "NumClassif"
+  bal_TB_CritAplicBaln ||--o| bal_TB_PadroSemBaln : "NumCritAplic"
+  externo_ParametroAutoLab ||..o{ bal_TB_PadroSemBaln : "HexParmt"
+  externo_UnidadeAutoLab ||..o{ bal_TB_PadroSemBaln : "NumUniddMedda"
+  bal_TB_ClassifBaln ||--o{ bal_TB_PadroSemBaln : "NumClassif"
+  bal_TB_CritAplicBaln ||--o| bal_TB_CritOmsBaln : "NumCritAplic"
+  externo_ParametroAutoLab ||..o{ bal_TB_CritOmsBaln : "HexParmt"
+  externo_UnidadeAutoLab ||..o{ bal_TB_CritOmsBaln : "NumUniddMedda"
+  bal_TB_ClassifOmsBaln ||--o{ bal_TB_CritOmsBaln : "NumClassifOms"
+  bal_TB_CritAplicBaln ||--o| bal_TB_CritAnMensBaln : "NumCritAplic"
+  externo_ParametroAutoLab ||..o{ bal_TB_CritAnMensBaln : "HexParmt"
+  externo_UnidadeAutoLab ||..o{ bal_TB_CritAnMensBaln : "NumUniddMedda"
+  bal_TB_ClassifAnualBaln ||--o{ bal_TB_CritAnMensBaln : "NumClassifAnual"
+  bal_TB_CritAplicBaln ||--o| bal_TB_CritAnSemBaln : "NumCritAplic"
+  bal_TB_ClassifBaln ||--o{ bal_TB_CritAnSemBaln : "NumClassif"
+  bal_TB_ClassifAnualBaln ||--o{ bal_TB_CritAnSemBaln : "NumClassifAnual"
+  externo_ParametroAutoLab ||..o{ bal_TB_ConvrUnidBaln : "HexParmt"
+  externo_UnidadeAutoLab ||..o{ bal_TB_ConvrUnidBaln : "NumUnidOrigem"
+  externo_UnidadeAutoLab ||..o{ bal_TB_ConvrUnidBaln : "NumUnidDestino"

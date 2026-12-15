@@ -1,0 +1,24 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: CESTEB/Dockerfile
+    ports:
+      - "127.0.0.1:${BAL_PORT:-8080}:80"
+    depends_on:
+      - api
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Balneabilidade__DataFile: /data/balneabilidade.json
+      Balneabilidade__Local__TecnicoPassword: ${BAL_TECNICO_PASSWORD:-}
+      Balneabilidade__Local__LaboratorioPassword: ${BAL_LABORATORIO_PASSWORD:-}
+      Balneabilidade__Local__OperadoraPassword: ${BAL_OPERADORA_PASSWORD:-}
+    volumes:
+      - dados-balneabilidade:/data
+volumes:
+  dados-balneabilidade:

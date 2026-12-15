@@ -1,0 +1,81 @@
+.operation-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--gov-background-alternative, #f3f5f8);
+  color: var(--gov-text, #17283c);
+}
+
+.operation-header, .operation-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem clamp(1rem, 3vw, 2.5rem);
+}
+
+.operation-header { background: #fff; border-bottom: 1px solid #dce3eb; }
+.operation-brand { display: flex; align-items: center; gap: .8rem; color: #142d49; text-decoration: none; }
+.operation-brand img { width: 42px; height: 46px; object-fit: contain; }
+.operation-brand strong { display: block; font-size: 1.2rem; }
+.operation-brand small { display: block; color: #4a5a6b; }
+.operation-environment { background: #fff2bf; border-radius: .25rem; color: #5a4308; padding: .3rem .55rem; font-size: .8rem; }
+.operation-footer { background: #10243d; color: #fff; flex-wrap: wrap; justify-content: flex-start; }
+.operation-footer span:last-child { margin-inline-start: auto; }
+.operation-main { padding: clamp(1rem, 3vw, 2.5rem); flex: 1; width: 100%; }
+.operation-office { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 1.4rem; }
+.operation-office aside { background: #fff; border: 1px solid #dce3eb; align-self: start; border-radius: .5rem; padding: .8rem; }
+.operation-office aside h2 { margin: .55rem; font-weight: 700; font-size: 1.15rem; }
+.operation-office nav { display: flex; gap: .4rem; }
+.operation-office aside nav { flex-direction: column; }
+.operation-office aside button { text-align: left; border-color: transparent; border-radius: .25rem; }
+.operation-office aside button[aria-current] { background: #e1f1fd; border-inline-start: 3px solid #176cb2; color: #143f62; font-weight: 700; }
+.operation-office aside i { width: 1.25em; }
+.operation-office h1, .operation-login h1 { font-size: clamp(1.55rem, 2vw, 2rem); font-weight: 750; line-height: 1.2; margin: 0; }
+.operation-panel { background: #fff; border: 1px solid #dce3eb; border-radius: .55rem; padding: clamp(1rem, 2vw, 1.5rem); min-width: 0; }
+.operation-panel h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 1rem; }
+.operation-panel p { margin: .6rem 0; }
+.operation-login { margin: 1rem auto; max-width: 420px; }
+.operation-stack { display: flex; flex-direction: column; gap: 1rem; }
+.operation-fieldset { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
+.operation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); align-items: end; gap: .9rem; }
+.operation-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.operation-checks { display: flex; flex-direction: column; gap: .2rem; }
+.operation-panel label { font-weight: 600; display: flex; flex-direction: column; gap: .3rem; }
+.operation-checks label { flex-direction: row; align-items: center; }
+.operation-wide { grid-column: 1 / -1; }
+.operation-choice-list { display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
+.operation-office nav button[aria-current="page"] { background: #e1f1fd; border-color: #176cb2; }
+.operation-panel :is(input:not([type=checkbox]), textarea, select) {
+  width: 100%; min-width: 0; border: 1px solid #899bad; border-radius: .25rem;
+  padding: .45rem .65rem; color: #17283c; background: #fff; font-weight: 400;
+}
+.operation-table select { width: auto; }
+.operation-app :is(.operation-link, .operation-header button, .operation-office button, .operation-login button) {
+  display: inline-block; border: 1px solid #9bb3c7; border-radius: 1.25rem; padding: .42rem .85rem;
+  color: #134e7d; background: #fff; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.operation-app :is(.operation-link, button).primary { background: #0868af; border-color: #0868af; color: white; }
+.operation-subscriptions { margin-top: 1.5rem; }
+.operation-subscriptions button { border-radius: 1.25rem; padding: .5rem .9rem; font-weight: 650; }
+.operation-app button:disabled { opacity: .62; cursor: default; }
+.operation-panel a { color: #1c5f98; text-decoration: underline; }
+.operation-app :is(a, button, input, textarea, select, summary):focus-visible { outline: 2px solid #a95804; outline-offset: 2px; }
+.operation-table { overflow-x: auto; margin: .85rem 0; }
+.operation-table table { border-collapse: collapse; font-size: .9rem; width: 100%; text-align: start; }
+.operation-table :is(th, td) { border-bottom: 1px solid #dce3eb; padding: .65rem; text-align: start; vertical-align: top; }
+.operation-table th { background: #edf4fb; color: #18354f; }
+.operation-table ul { padding-inline-start: 1rem; }
+.operation-table pre { max-width: 22rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.operation-details { margin-top: 1rem; }
+.operation-details form { margin-top: .75rem; }
+.operation-app summary { cursor: pointer; color: #14527e; }
+.operation-error, .operation-success { margin: 0; padding: .65rem .85rem; border-radius: .35rem; }
+.operation-error { background: #fce8e7; color: #852520; }
+.operation-success { background: #e3f6e7; color: #175e2b; }
+@media (max-width: 760px) {
+  .operation-office { grid-template-columns: minmax(0, 1fr); }
+  .operation-office aside nav { flex-direction: row; flex-wrap: wrap; }
+  .operation-header { align-items: flex-start; flex-wrap: wrap; }
+  .operation-footer span:last-child { margin-inline-start: 0; }
+}

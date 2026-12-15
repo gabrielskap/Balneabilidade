@@ -1,0 +1,104 @@
+erDiagram
+  bal_TB_ArquivoBaln {
+    bigint NumArquivo PK
+  }
+  bal_TB_BoletimBaln {
+    datetime2_0_ DatPublicacao
+    bigint NumBoletim PK
+    tinyint NumTipoBoletim FK
+    varchar_500_ DesMotvoGerac
+    datetime2_0_ DatGeracao
+    varchar_100_ CodUsuario
+    date DatInicProprio
+    date DatFimProprio
+    date DatInicConv
+    date DatFimConv
+    date DatInicIntens
+    date DatFimIntens
+    bigint NumBoletimAnt FK
+    bigint NumArquivoPdf FK
+    varchar_1000_ DesJustfReemis
+    varchar_30_ SitBoletim
+    varchar_50_ CodNumeroPublico
+  }
+  bal_TB_BoletimPontoBaln {
+    int NumPontoMontr PK
+    bigint NumBoletim PK
+    int NumClassif FK
+    bigint NumExecCalcl FK
+    bigint NumBoletimOrigem FK
+    varchar_500_ DesMotivoAusencia
+    bigint NumPontoHist FK
+  }
+  bal_TB_ClassifBaln {
+    int NumClassif PK
+  }
+  bal_TB_CritAplicBaln {
+    bigint NumCritAplic PK
+  }
+  bal_TB_ExecCalclBaln {
+    bigint NumExecCalcl PK
+    bigint NumBoletim FK
+    int NumPontoMontr FK
+    datetime2_0_ DatInicio
+    datetime2_0_ DatFim
+    varchar_50_ DesVersaoMotor
+    varchar_30_ SitExecucao
+    nvarchar_max_ DesContexto
+  }
+  bal_TB_MemCalclBaln {
+    bigint NumExecCalcl FK
+    bigint NumResultado FK
+    tinyint NumOrdem
+    bigint NumCritAplic FK
+    bigint NumMemCalcl PK
+    bigint NumResultadoConv FK
+    decimal_20_10_ ValAplicado
+    bit FlgSintetico
+    varchar_1000_ DesJustificativa
+    date DatReferencia
+    uniqueidentifier HexParmt
+  }
+  bal_TB_PontoBaln {
+    int NumPontoMontr PK
+  }
+  bal_TB_PontoHistBaln {
+    bigint NumPontoHist PK
+  }
+  bal_TB_ResltBaln {
+    bigint NumResultado PK
+  }
+  bal_TB_ResltConvBaln {
+    bigint NumResultadoConv PK
+  }
+  bal_TB_RevBoletimBaln {
+    varchar_30_ SitRevisao
+    bigint NumRevisao PK
+    bigint NumBoletim FK
+    varchar_100_ CodUsuario
+    datetime2_0_ DatRevisao
+    varchar_1000_ DesJustificativa
+  }
+  bal_TB_TipoBoletimBaln {
+    tinyint NumTipoBoletim PK
+  }
+  externo_ParametroAutoLab {
+    uniqueidentifier HexParmt
+  }
+  bal_TB_TipoBoletimBaln ||--o{ bal_TB_BoletimBaln : "NumTipoBoletim"
+  bal_TB_BoletimBaln |o--o{ bal_TB_BoletimBaln : "NumBoletimAnt"
+  bal_TB_ArquivoBaln |o--o{ bal_TB_BoletimBaln : "NumArquivoPdf"
+  bal_TB_BoletimBaln ||--o{ bal_TB_ExecCalclBaln : "NumBoletim"
+  bal_TB_PontoBaln ||--o{ bal_TB_ExecCalclBaln : "NumPontoMontr"
+  bal_TB_ExecCalclBaln ||--o{ bal_TB_MemCalclBaln : "NumExecCalcl"
+  bal_TB_ResltBaln |o--o{ bal_TB_MemCalclBaln : "NumResultado"
+  bal_TB_ResltConvBaln |o--o{ bal_TB_MemCalclBaln : "NumResultadoConv"
+  bal_TB_CritAplicBaln ||--o{ bal_TB_MemCalclBaln : "NumCritAplic"
+  externo_ParametroAutoLab ||..o{ bal_TB_MemCalclBaln : "HexParmt"
+  bal_TB_BoletimBaln ||--o{ bal_TB_BoletimPontoBaln : "NumBoletim"
+  bal_TB_PontoBaln ||--o{ bal_TB_BoletimPontoBaln : "NumPontoMontr"
+  bal_TB_ClassifBaln |o--o{ bal_TB_BoletimPontoBaln : "NumClassif"
+  bal_TB_BoletimBaln |o--o{ bal_TB_BoletimPontoBaln : "NumBoletimOrigem"
+  bal_TB_BoletimBaln ||--o{ bal_TB_RevBoletimBaln : "NumBoletim"
+  bal_TB_PontoHistBaln |o--o{ bal_TB_BoletimPontoBaln : "NumPontoHist"
+  bal_TB_ExecCalclBaln |o--o| bal_TB_BoletimPontoBaln : "NumExecCalcl, NumBoletim, NumPontoMontr"

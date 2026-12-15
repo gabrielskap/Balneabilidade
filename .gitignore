@@ -1,0 +1,6 @@
+.dotnet/
+.dotnet-sdk.zip
+**/bin/
+**/obj/
+**/App_Data/
+.env

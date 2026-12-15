@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict'
+
+const base = process.env.BAL_API_URL || 'http://127.0.0.1:5080/api/v1/balneabilidade'
+const client = () => {
+  const cookies = new Map()
+  let token
+  return async (route, { method = 'GET', data, status = 200, csrf = true } = {}) => {
+    const headers = new Headers()
+    if (cookies.size) headers.set('Cookie', [...cookies.values()].join('; '))
+    if (data !== undefined) headers.set('Content-Type', 'application/json')
+    if (csrf && token) headers.set('X-CSRF-Token', token)
+    const response = await fetch(base + route, { method, headers, body: data === undefined ? undefined : JSON.stringify(data) })
+    for (const cookie of response.headers.getSetCookie()) {
+      const pair = cookie.split(';', 1)[0]
+      const name = pair.split('=', 1)[0]
+      if (pair === name + '=') cookies.delete(name)
+      else cookies.set(name, pair)
+    }
+    if (response.status !== status) assert.fail(method + ' ' + route + ' retornou ' + response.status + ' — ' + await response.text())
+    if (response.headers.get('content-type')?.includes('json')) {
+      const json = await response.json()
+      if (json.csrfToken) token = json.csrfToken
+      return json
+    }
+    return response
+  }
+}
+
+const today = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+const now = new Date(today + 'T12:00:00Z')
+const sunday = new Date(now.getTime() - (now.getUTCDay() || 7) * 86400000).toISOString().slice(0, 10)
+const date = (offset) => new Date(Date.parse(sunday) + offset * 86400000).toISOString().slice(0, 10)
+const technician = client()
+const anonymous = client()
+const laboratory = client()
+const operator = client()
+
+async function login(call, user, password) {
+  assert.ok(password, 'Configure a senha de teste no ambiente do script.')
+  await call('/sessao')
+  await call('/sessao', { method: 'POST', data: { user, password }, status: 204 })
+  assert.equal((await call('/sessao')).user, user)
+}
+
+assert.equal((await anonymous('/publico/boletim')).bulletin, null, 'Use armazenamento de teste vazio.')
+await anonymous('/pontos', { status: 401 })
+await login(technician, 'tecnico', process.env.BalDemoTecnico)
+await login(laboratory, 'laboratorio', process.env.BalDemoLaboratorio)
+await login(operator, 'operadora', process.env.BalDemoOperadora)
+const cadastro = (route, data) => technician('/cadastros/' + route, { method: 'POST', data })
+const alteracao = (route, row, changes, status = 200) =>
+  technician('/cadastros/' + route + '/' + row.id, { method: 'PUT', data: { ...row, ...changes }, status })
+const beach = await cadastro('praias', { name: 'Praia de Teste', abbreviation: 'PT', lengthMeters: 1400, municipalityIds: [485, 105], active: true })
+assert.deepEqual(beach.municipalityIds, [485, 105])
+await alteracao('praias', beach, { abbreviation: 'PX' }, 409)
+const secondBeach = await cadastro('praias', { name: 'Praia Restrita', abbreviation: 'PR', lengthMeters: 180, municipalityIds: [485], active: true })
+const group = await cadastro('grupos', { description: 'Normal', publish: true, sundayFromAutoLab: true, exclusive: false, start: date(-60) })
+await alteracao('grupos', group, { start: date(-59) }, 409)
+const special = await cadastro('grupos', { description: 'Especial', publish: false, sundayFromAutoLab: false, exclusive: true, start: date(-60) })
+const lab = await cadastro('laboratorios', { name: 'Laboratório Teste', municipalityId: 485, email: 'lab@example.test',
+  phone: '(13) 3333-3333', collectionDays: [2, 5], agreement: 'Convênio de teste', active: true })
+assert.deepEqual((await technician('/cadastros/laboratorios'))[0].collectionDays, [2, 5])
+const op = await cadastro('operadores', { name: 'Operadora Teste', emails: ['a@example.test', 'b@example.test'], active: true })
+await technician('/cadastros/operadores', { method: 'POST', data: { name: 'Outra operadora', active: true }, status: 409 })
+await alteracao('operadores', op, { active: false })
+const rule = await cadastro('criterios/legal-semanal', { description: 'Critério fictício ECOLI', indicator: 'ECOLI',
+  unit: 'UFC/100ML', sign: '<=', limit: 200, percent: 80, lastSample: false, category: 'Própria', categoryCode: 'P',
+  subcategory: 'Excelente', subcategoryCode: 'EX', start: date(-30) })
+await alteracao('criterios/legal-semanal', rule, { description: 'Descrição revisada' })
+await alteracao('criterios/legal-semanal', rule, { limit: 100 }, 409)
+await technician('/cadastros/criterios/legal-semanal', { method: 'POST', data: { ...rule }, status: 409 })
+const conversion = await cadastro('conversoes', { source: 'unidade demonstrativa', destination: 'UFC/100ML', factor: 10, active: true })
+await alteracao('conversoes', conversion, { factor: 9 }, 409)
+await alteracao('conversoes', conversion, { active: false })
+await anonymous('/sessao')
+const recipient = { name: 'Nome de Teste', email: 'cidadao@example.test', municipalityId: 485, uf: 'SP', optIn: true }
+await anonymous('/publico/inscricoes', { method: 'POST', data: recipient, status: 202 })
+await anonymous('/publico/inscricoes', { method: 'POST', data: recipient, status: 202 })
+assert.equal((await technician('/cadastros/destinatarios/cidadaos')).length, 1)
+await anonymous('/cadastros/destinatarios/cidadaos', { status: 401 })
+const coordinates = { kind: 'LAT_LONG', latitude: -23.96, longitude: -46.33 }
+const point = { infoAguasNumber: 50101, description: 'Ponto de Teste', municipalityId: 485, beachId: beach.id,
+  northDistance: 150, reference: 'Acesso principal', frequency: 'SEMANAL', registeredOn: date(-40), coordinates,
+  memberships: [{ groupId: group.id, start: date(-40) }] }
+const change = { description: 'Ponto atualizado', reference: point.reference, frequency: point.frequency, coordinates, active: true }
+await technician('/pontos', { method: 'POST', data: point, csrf: false, status: 400 })
+await laboratory('/pontos', { method: 'POST', data: point, status: 403 })
+const first = await technician('/pontos', { method: 'POST', data: point })
+const second = await technician('/pontos', { method: 'POST', data: { ...point, infoAguasNumber: 50102, beachId: secondBeach.id } })
+const third = await technician('/pontos', { method: 'POST', data: {
+  ...point, infoAguasNumber: 50103, northDistance: 250, coordinates: { kind: 'UTM', easting: 500000, northing: 7400000, zone: 23 },
+  memberships: [{ groupId: special.id, start: date(-40) }],
+} })
+assert.equal(third.longitude, -45)
+await technician('/pontos/' + first.code, { method: 'PUT', data: { ...change, municipalityId: 105 }, status: 409 })
+await technician('/pontos/' + first.code, { method: 'PUT', data: { ...change, active: false } })
+await technician('/pontos/' + first.code, { method: 'PUT', data: change })
+assert.equal((await technician('/auditoria?acao=Mudan%C3%A7a')).items.length, 2)
+await technician('/pontos/' + third.code + '/vinculos', { method: 'POST', data: { groupId: group.id, start: date(-1) }, status: 409 })
+const eligibleDraftGroup = await cadastro('grupos', { description: 'Complementar', publish: true, sundayFromAutoLab: false,
+  exclusive: false, start: date(-50) })
+const membership = await technician('/pontos/' + first.code + '/vinculos', { method: 'POST',
+  data: { groupId: eligibleDraftGroup.id, start: date(-1), reason: 'Validação' } })
+await technician('/pontos/' + first.code + '/vinculos/' + membership.id, { method: 'PUT',
+  data: { ...membership, start: date(-2) }, status: 409 })
+await technician('/pontos/' + first.code + '/vinculos/' + membership.id + '/encerramento', { method: 'POST', data: { end: today } })
+const partnerInput = { pointCode: first.code, collectedAt: today + 'T00:00:00-03:00', sampleCode: 'CONV-1',
+  reportCode: 'LAUDO-1', laboratoryId: lab.id, indicator: 'ECOLI', unit: 'UFC/100ML', sign: '=', value: 20,
+  files: [{ name: 'teste.pdf', base64: Buffer.from('%PDF-1.4\nfixture').toString('base64') }] }
+const paired = await technician('/resultados/conveniado', { method: 'POST', data: partnerInput })
+await laboratory('/resultados/conveniado', { method: 'POST', data: partnerInput, status: 403 })
+await technician('/resultados/' + paired.id + '/correcoes', { method: 'POST', data: { sign: '=', value: 25, reason: 'Correção de teste' } })
+assert.ok((await technician('/resultados')).find((r) => r.supersedes === paired.id))
+
+const header = 'amostra;ponto;data;indicador;resultado;unidade;laboratorio'
+const csv = [header, ...[-28, -21, -14, -7, 0].flatMap((offset) => [
+  ['a' + offset, first.code, date(offset), 'ENTEROCOCOS', 25, 'UFC/100ML', 'Lab Teste'].join(';'),
+  ['b' + offset, second.code, date(offset), 'ENTEROCOCOS', offset ? 20 : 401, 'UFC/100ML', 'Lab Teste'].join(';'),
+])].join('\n')
+const bad = await laboratory('/lotes', { method: 'POST', data: { csv: header + '\na;X;2026-11-20;ECOLI;<1;NMP/100ML;Lab' } })
+assert.equal(bad.status, 'INCONSISTENTE')
+await technician('/lotes/' + bad.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
+const batch = await laboratory('/lotes', { method: 'POST', data: { csv } })
+assert.equal((await technician('/lotes/' + batch.id)).samples.length, 10)
+await operator('/lotes/' + batch.id, { status: 403 })
+await laboratory('/lotes/' + batch.id + '/revisao', { method: 'POST', data: { approve: true }, status: 403 })
+await technician('/lotes/' + batch.id + '/revisao', { method: 'POST', data: { approve: true } })
+const duplicate = await laboratory('/lotes', { method: 'POST', data: { csv } })
+assert.equal(duplicate.status, 'INCONSISTENTE')
+
+assert.ok((await technician('/boletins/preparacao?referencia=' + sunday)).some((p) => p.code === first.code && p.newPoint))
+const initial = await technician('/boletins', { method: 'POST', data: { end: sunday } })
+const draft = await technician('/boletins', { method: 'POST', data: { draftId: initial.id } })
+assert.equal(draft.revision, 2)
+assert.equal((await technician('/boletins/' + initial.id)).status, 'REEMITIDO')
+assert.equal(draft.points.length, 2)
+assert.equal(draft.points.find((p) => p.point.code === first.code).classification.category, 'Excelente')
+assert.equal(draft.points.find((p) => p.point.code === second.code).classification.status, 'IMPROPRIA')
+assert.equal((await anonymous('/publico/boletim')).bulletin, null)
+await anonymous('/publico/boletins/' + draft.id + '/pdf', { status: 404 })
+await technician('/boletins/' + draft.id + '/publicacao', { method: 'POST', status: 409 })
+await technician('/boletins/' + draft.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
+const checklist = { samplesChecked: true, classificationsChecked: true, readyForPortal: true }
+await technician('/boletins/' + draft.id + '/revisao', { method: 'POST', data: { approve: true, checklist } })
+assert.equal((await anonymous('/publico/boletim')).bulletin, null)
+await operator('/boletins/' + draft.id + '/publicacao', { method: 'POST', status: 403 })
+await technician('/boletins/' + draft.id + '/publicacao', { method: 'POST' })
+const published = (await anonymous('/publico/boletim')).bulletin
+assert.equal(published.id, draft.id)
+assert.ok(!Object.hasOwn(published.points[0], 'evidence'))
+assert.ok((await (await anonymous('/publico/boletins/' + draft.id + '/pdf')).text()).startsWith('%PDF-1.4'))
+assert.equal(Buffer.from(await (await anonymous('/publico/boletins/' + draft.id + '/xlsx')).arrayBuffer()).subarray(0, 2).toString(), 'PK')
+assert.match(await (await anonymous('/publico/boletins/' + draft.id + '/html')).text(), /Praia de Teste/)
+await alteracao('praias', beach, { name: 'Praia Renomeada' })
+assert.equal((await anonymous('/publico/boletim')).bulletin.points.find((p) => p.code === first.code).beach, 'Praia de Teste')
+const flags = await operator('/bandeiras')
+assert.equal(flags.items.find((p) => p.pointCode === second.code).expected, 'VERMELHA')
+await operator('/bandeiras/' + second.code, { method: 'PUT', data: { installed: 'VERMELHA' } })
+const annual = await technician('/consolidado/' + sunday.slice(0, 4))
+assert.equal(annual.find((p) => p.pointCode === first.code).grade, 'A')
+
+const successor = await technician('/boletins', { method: 'POST', data: { end: sunday, revises: draft.id, reason: 'Revisão de teste publicada' } })
+assert.equal(successor.revision, 3)
+assert.equal((await anonymous('/publico/boletim')).bulletin.id, draft.id)
+await technician('/boletins/' + successor.id + '/revisao', { method: 'POST', data: { approve: true, checklist } })
+await technician('/boletins/' + successor.id + '/publicacao', { method: 'POST' })
+assert.equal((await anonymous('/publico/boletim')).bulletin.id, successor.id)
+await anonymous('/publico/boletins/' + draft.id + '/pdf', { status: 404 })
+assert.ok((await technician('/auditoria')).items.some((a) => a.action === 'Substituir boletim'))
+const emergencyGroup = await cadastro('grupos', { description: 'Incondicionalmente Impróprio', publish: true, sundayFromAutoLab: false,
+  exclusive: false, start: date(-50) })
+await technician('/pontos/' + second.code + '/vinculos', { method: 'POST',
+  data: { groupId: emergencyGroup.id, start: today, reason: 'Ocorrência sintética' } })
+const emergency = await technician('/boletins', { method: 'POST', data: { type: 'EMERGENCIAL', end: today } })
+assert.equal(emergency.points.find((p) => p.point.code === first.code).inheritedFrom, successor.id)
+assert.equal(emergency.points.find((p) => p.point.code === second.code).classification.category, 'Incondicionalmente Imprópria')
+await technician('/boletins/' + emergency.id + '/encaminhamento', { method: 'POST', data: { note: 'Conferir origem do resultado.' } })
+await technician('/boletins/' + emergency.id + '/publicacao', { method: 'POST', status: 409 })
+const convenioGroup = await cadastro('grupos', { description: 'Município Conveniado', publish: true, sundayFromAutoLab: false,
+  exclusive: false, start: date(-50) })
+await technician('/pontos/' + first.code + '/vinculos', { method: 'POST',
+  data: { groupId: convenioGroup.id, start: date(-8) } })
+await technician('/boletins', { method: 'POST', data: { type: 'CONVENIADO', end: sunday, municipalityId: 105 }, status: 400 })
+const partnerBulletin = await technician('/boletins', { method: 'POST',
+  data: { type: 'CONVENIADO', end: sunday, municipalityId: 485, partnerPeriod: { start: date(-14), end: sunday } } })
+assert.equal(partnerBulletin.partnerPeriod.start, date(-14))
+assert.equal(partnerBulletin.points.find((p) => p.point.code === first.code).sourceMark, '*')
+assert.equal(partnerBulletin.points.find((p) => p.point.code === second.code).inheritedFrom, successor.id)
+const monthly = await technician('/pontos', { method: 'POST', data: { ...point, infoAguasNumber: 50104, frequency: 'MENSAL' } })
+await cadastro('criterios/legal-mensal', { description: 'Limite sintético da janela mensal', indicator: 'ENTEROCOCOS',
+  unit: 'UFC/100ML', sign: '>', limit: 100, category: 'Imprópria', categoryCode: 'I', start: date(-40) })
+for (const [offset, value] of [[-5, 101], [-2, 15]]) {
+  await technician('/resultados/manual', { method: 'POST', data: { pointCode: monthly.code, collectedAt: date(offset) + 'T10:00:00-03:00',
+    sampleCode: 'MEN' + offset, reportCode: 'LAUDO-MEN' + offset, laboratoryName: 'Laboratório teste',
+    indicator: 'ENTEROCOCOS', unit: 'UFC/100ML', sign: '=', value, collectionType: 0, serviceOrder: 'OS-MEN' } })
+}
+const monthlyCheck = await technician('/boletins', { method: 'POST', data: { revises: successor.id, reason: 'Validar regra mensal' } })
+const monthlyRow = monthlyCheck.points.find((p) => p.point.code === monthly.code)
+assert.equal(monthlyRow.classification.status, 'IMPROPRIA')
+assert.equal(monthlyRow.fiveSamples.length, 2)
+assert.equal(monthlyRow.calculatedPeriod.start, date(-7))
+assert.ok((await technician('/avisos?assunto=Importa%C3%A7%C3%A3o')).items.length > 0)
+await technician('/sessao/sair', { method: 'POST', status: 204 })
+await technician('/auditoria', { status: 401 })
+console.log('Fluxos verificados: cadastros, vigências, vínculos, permissões, inscrições, resultados, importação, avisos, auditoria e boletins semanal, emergencial e conveniado.')

@@ -1,0 +1,1864 @@
+{
+  "date": "2026-12-02",
+  "confirmed": "InfoÁguas via serviços a desenvolver; sem recriar suas tabelas",
+  "entities": {
+    "externo.PontoInfoAguas": {
+      "name": "externo.PontoInfoAguas",
+      "logical": "Referência corporativa do ponto",
+      "domain": "00 Referências corporativas",
+      "concept": "Ponto",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "NumPontoMontr": {
+          "name": "NumPontoMontr",
+          "type": "int",
+          "nullable": null,
+          "logical": "Identificador do ponto de monitoramento",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001",
+            "US_065",
+            "US_075",
+            "US_080",
+            "US_081",
+            "US_082",
+            "US_083",
+            "US_085",
+            "US_086",
+            "US_087",
+            "US_088",
+            "US_089",
+            "US_093",
+            "US_094"
+          ],
+          "labels": [
+            "Amostra, laudo, ponto e coleta",
+            "Ano, UGRHI, município e ponto",
+            "Dados cadastrais do ponto",
+            "Número corporativo do ponto",
+            "Número do ponto InfoÁguas",
+            "Período de amostragem, UGRHI, município e ponto",
+            "Período de amostragem, município e ponto",
+            "Período de publicação, UGRHI, município e ponto",
+            "Ponto",
+            "Ponto / área de abrangência",
+            "Ponto de monitoramento",
+            "UGRHI, município, praia, grupo e ponto"
+          ]
+        },
+        "DesPontoMontr": {
+          "name": "DesPontoMontr",
+          "type": "varchar(100)",
+          "nullable": null,
+          "logical": "Descrição ponto monitoramento",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001",
+            "US_084",
+            "US_089",
+            "US_093"
+          ],
+          "labels": [
+            "Dados cadastrais do ponto",
+            "Dados cadastrais e situação",
+            "Descrição do ponto",
+            "Nome do ponto"
+          ]
+        },
+        "GeoPontoMontr": {
+          "name": "GeoPontoMontr",
+          "type": "geography",
+          "nullable": null,
+          "logical": "geo ponto monitoramento",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001",
+            "US_084",
+            "US_093"
+          ],
+          "labels": [
+            "Coordenadas geográficas",
+            "Dados cadastrais do ponto",
+            "Datum",
+            "Latitude",
+            "Longitude",
+            "UTM E",
+            "UTM N"
+          ]
+        },
+        "NumSitcoPontoMontr": {
+          "name": "NumSitcoPontoMontr",
+          "type": "tinyint",
+          "nullable": null,
+          "logical": "Código da situação do ponto",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001",
+            "US_089"
+          ],
+          "labels": [
+            "Dados cadastrais e situação",
+            "Situação do ponto"
+          ]
+        },
+        "NumTipoPontoMontr": {
+          "name": "NumTipoPontoMontr",
+          "type": "tinyint",
+          "nullable": null,
+          "logical": "Código do tipo do ponto",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_093"
+          ],
+          "labels": [
+            "Dados cadastrais do ponto",
+            "Tipo do ponto"
+          ]
+        },
+        "NumTipoCoord": {
+          "name": "NumTipoCoord",
+          "type": "int",
+          "nullable": null,
+          "logical": "Tipo de coordenada corporativo",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001"
+          ],
+          "labels": [
+            "Tipo de coordenada"
+          ]
+        }
+      },
+      "pk": [
+        "NumPontoMontr"
+      ],
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_075",
+        "US_076",
+        "US_077",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_093",
+        "US_094"
+      ],
+      "refs": [
+        "BAL-REF001",
+        "BAL-REF003",
+        "BAL-REF004",
+        "BAL-REF005",
+        "BAL-REF007",
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF014",
+        "BAL-REF015",
+        "BAL-REF016",
+        "BAL-REF017",
+        "BAL-REF018",
+        "BAL-REF022",
+        "BAL-REF023",
+        "BAL-REF024",
+        "BAL-REF025",
+        "BAL-REF033",
+        "BAL-REF037",
+        "BAL-REF041",
+        "BAL-REF048",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF059",
+        "BAL-REF060",
+        "BAL-REF065",
+        "BAL-REF074",
+        "BAL-REF075",
+        "BAL-REF076",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF080",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF083",
+        "BAL-REF084",
+        "BAL-REF085",
+        "BAL-REF086",
+        "BAL-REF087",
+        "BAL-REF089",
+        "BAL-REF098",
+        "BAL-REF101",
+        "BAL-REF103"
+      ],
+      "storage": "external_service",
+      "source_system": "InfoÁguas",
+      "source_table": "dbo.TB_PontoMontr",
+      "evidence": "Tabela existente documentada, IA pp.36–37. Serviço a desenvolver.",
+      "services": "IA-01; IA-02; IA-03",
+      "previous_alias": "ref.TB_PontoMontr"
+    },
+    "externo.MunicipioCorporativo": {
+      "name": "externo.MunicipioCorporativo",
+      "logical": "Referência de município",
+      "domain": "00 Referências corporativas",
+      "concept": "Município",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "DesMuncp": {
+          "name": "DesMuncp",
+          "type": "varchar(72)",
+          "nullable": null,
+          "logical": "Descrição município",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_005"
+          ],
+          "labels": [
+            "Nome do município"
+          ]
+        },
+        "NumMuncp": {
+          "name": "NumMuncp",
+          "type": "int",
+          "nullable": null,
+          "logical": "Identificador município",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001",
+            "US_035",
+            "US_075",
+            "US_080",
+            "US_081",
+            "US_082",
+            "US_083",
+            "US_084",
+            "US_085",
+            "US_086",
+            "US_087",
+            "US_088",
+            "US_089"
+          ],
+          "labels": [
+            "Ano, UGRHI, município e ponto",
+            "Município",
+            "Município e UF",
+            "Período de amostragem, UGRHI, município e ponto",
+            "Período de amostragem, município e ponto",
+            "Período de publicação, UGRHI, município e ponto",
+            "Ponto / área de abrangência",
+            "UGRHI, município e praia",
+            "UGRHI, município, praia, grupo e ponto"
+          ]
+        },
+        "CodIbge": {
+          "name": "CodIbge",
+          "type": "varchar(7)",
+          "nullable": null,
+          "logical": "Código IBGE",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        },
+        "SglUniddFedrt": {
+          "name": "SglUniddFedrt",
+          "type": "char(2)",
+          "nullable": null,
+          "logical": "Sigla da unidade federativa",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": [],
+          "context_note": "Referência a Referência de UF. "
+        }
+      },
+      "pk": [
+        "NumMuncp"
+      ],
+      "us": [
+        "US_001",
+        "US_002",
+        "US_003",
+        "US_004",
+        "US_005",
+        "US_006",
+        "US_007",
+        "US_008",
+        "US_031",
+        "US_032",
+        "US_033",
+        "US_034",
+        "US_035",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_075",
+        "US_078",
+        "US_079",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_092"
+      ],
+      "refs": [
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF014",
+        "BAL-REF015",
+        "BAL-REF016",
+        "BAL-REF017",
+        "BAL-REF018",
+        "BAL-REF019",
+        "BAL-REF022",
+        "BAL-REF023",
+        "BAL-REF024",
+        "BAL-REF025",
+        "BAL-REF028",
+        "BAL-REF031",
+        "BAL-REF032",
+        "BAL-REF047",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF056",
+        "BAL-REF057",
+        "BAL-REF058",
+        "BAL-REF061",
+        "BAL-REF062",
+        "BAL-REF063",
+        "BAL-REF064",
+        "BAL-REF065",
+        "BAL-REF066",
+        "BAL-REF067",
+        "BAL-REF068",
+        "BAL-REF069",
+        "BAL-REF070",
+        "BAL-REF072",
+        "BAL-REF073",
+        "BAL-REF074",
+        "BAL-REF077",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF080",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF083",
+        "BAL-REF084",
+        "BAL-REF085",
+        "BAL-REF086",
+        "BAL-REF087",
+        "BAL-REF098",
+        "BAL-REF099",
+        "BAL-REF101",
+        "BAL-REF102"
+      ],
+      "storage": "external_service",
+      "source_system": "Banco Único (arquitetura); referência documentada no InfoÁguas",
+      "source_table": "dbo.TB_DicnrMuncp",
+      "evidence": "IA pp.51–52, EntitiesDbUnificado.edmx; arquitetura v2.1 atribui o serviço ao Banco Único.",
+      "services": "BU-01",
+      "previous_alias": "ref.TB_DicnrMuncp"
+    },
+    "externo.UnidadeFederativaCorporativa": {
+      "name": "externo.UnidadeFederativaCorporativa",
+      "logical": "Referência de UF",
+      "domain": "00 Referências corporativas",
+      "concept": "Município",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "SglUniddFedrt": {
+          "name": "SglUniddFedrt",
+          "type": "char(2)",
+          "nullable": null,
+          "logical": "Sigla da unidade federativa",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_031",
+            "US_032",
+            "US_033",
+            "US_034",
+            "US_035"
+          ],
+          "labels": [
+            "Município e UF",
+            "UF"
+          ]
+        }
+      },
+      "pk": [
+        "SglUniddFedrt"
+      ],
+      "us": [
+        "US_005",
+        "US_031",
+        "US_032",
+        "US_033",
+        "US_034",
+        "US_035",
+        "US_075",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089"
+      ],
+      "refs": [
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF018",
+        "BAL-REF022",
+        "BAL-REF031",
+        "BAL-REF032",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF074",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF080",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF083",
+        "BAL-REF084",
+        "BAL-REF085",
+        "BAL-REF086",
+        "BAL-REF087"
+      ],
+      "storage": "external_service",
+      "source_system": "Banco Único (arquitetura); referência documentada no InfoÁguas",
+      "source_table": "dbo.TB_DicnrUniddFedrt",
+      "evidence": "Dicionário IA, EntitiesDbUnificado.edmx; confirmar autoridade e contrato.",
+      "services": "BU-02",
+      "previous_alias": "ref.TB_DicnrUniddFedrt"
+    },
+    "externo.UgrhiCorporativa": {
+      "name": "externo.UgrhiCorporativa",
+      "logical": "Referência de UGRHI",
+      "domain": "00 Referências corporativas",
+      "concept": "UGRHI",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "NUGRHI": {
+          "name": "NUGRHI",
+          "type": "tinyint",
+          "nullable": null,
+          "logical": "Código UGRHI",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_075",
+            "US_080",
+            "US_081",
+            "US_082",
+            "US_083",
+            "US_084",
+            "US_085",
+            "US_086",
+            "US_088",
+            "US_089"
+          ],
+          "labels": [
+            "Ano, UGRHI, município e ponto",
+            "Percentuais por área",
+            "Período de amostragem, UGRHI, município e ponto",
+            "Período de publicação, UGRHI, município e ponto",
+            "Ponto / área de abrangência",
+            "UGRHI",
+            "UGRHI, município e praia",
+            "UGRHI, município, praia, grupo e ponto"
+          ]
+        },
+        "DUGRHI": {
+          "name": "DUGRHI",
+          "type": "varchar(30)",
+          "nullable": null,
+          "logical": "Nome da UGRHI",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo IA p.68",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        }
+      },
+      "pk": [
+        "NUGRHI"
+      ],
+      "us": [
+        "US_001",
+        "US_005",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_075",
+        "US_078",
+        "US_079",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_088",
+        "US_089",
+        "US_092"
+      ],
+      "refs": [
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF014",
+        "BAL-REF015",
+        "BAL-REF016",
+        "BAL-REF017",
+        "BAL-REF018",
+        "BAL-REF022",
+        "BAL-REF023",
+        "BAL-REF024",
+        "BAL-REF025",
+        "BAL-REF028",
+        "BAL-REF047",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF056",
+        "BAL-REF057",
+        "BAL-REF058",
+        "BAL-REF061",
+        "BAL-REF062",
+        "BAL-REF063",
+        "BAL-REF064",
+        "BAL-REF065",
+        "BAL-REF066",
+        "BAL-REF067",
+        "BAL-REF068",
+        "BAL-REF069",
+        "BAL-REF070",
+        "BAL-REF072",
+        "BAL-REF073",
+        "BAL-REF074",
+        "BAL-REF077",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF080",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF083",
+        "BAL-REF085",
+        "BAL-REF086",
+        "BAL-REF087",
+        "BAL-REF098",
+        "BAL-REF099",
+        "BAL-REF101",
+        "BAL-REF102"
+      ],
+      "storage": "external_service",
+      "source_system": "Banco Único (arquitetura); referência documentada no InfoÁguas",
+      "source_table": "dicionario.UGRHI",
+      "evidence": "IA pp.66–68; relacionamento municipal também documentado em dicionario.MUNCPUGRHI.",
+      "services": "BU-03",
+      "previous_alias": "ref.UGRHI"
+    },
+    "externo.PeriodicidadeInfoAguas": {
+      "name": "externo.PeriodicidadeInfoAguas",
+      "logical": "Referência de periodicidade",
+      "domain": "00 Referências corporativas",
+      "concept": "Periodicidade",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "NumPerddMontr": {
+          "name": "NumPerddMontr",
+          "type": "tinyint",
+          "nullable": null,
+          "logical": "Identificador da periodicidade de monitoramento",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [
+            "US_001"
+          ],
+          "labels": [
+            "Periodicidade de coleta"
+          ]
+        },
+        "DesPerddMontr": {
+          "name": "DesPerddMontr",
+          "type": "varchar(20)",
+          "nullable": null,
+          "logical": "Descrição da periodicidade",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P com tipo SQL",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        }
+      },
+      "pk": [
+        "NumPerddMontr"
+      ],
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_076",
+        "US_077",
+        "US_078",
+        "US_079",
+        "US_084",
+        "US_086",
+        "US_089"
+      ],
+      "refs": [
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF014",
+        "BAL-REF015",
+        "BAL-REF016",
+        "BAL-REF017",
+        "BAL-REF018",
+        "BAL-REF022",
+        "BAL-REF023",
+        "BAL-REF024",
+        "BAL-REF025",
+        "BAL-REF028",
+        "BAL-REF041",
+        "BAL-REF047",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF056",
+        "BAL-REF057",
+        "BAL-REF058",
+        "BAL-REF059",
+        "BAL-REF060",
+        "BAL-REF061",
+        "BAL-REF062",
+        "BAL-REF063",
+        "BAL-REF064",
+        "BAL-REF065",
+        "BAL-REF066",
+        "BAL-REF067",
+        "BAL-REF068",
+        "BAL-REF069",
+        "BAL-REF070",
+        "BAL-REF072",
+        "BAL-REF073",
+        "BAL-REF075",
+        "BAL-REF076",
+        "BAL-REF077",
+        "BAL-REF078",
+        "BAL-REF080",
+        "BAL-REF081",
+        "BAL-REF083",
+        "BAL-REF086",
+        "BAL-REF087",
+        "BAL-REF089",
+        "BAL-REF098",
+        "BAL-REF101",
+        "BAL-REF102"
+      ],
+      "storage": "external_service",
+      "source_system": "InfoÁguas",
+      "source_table": "dbo.TB_DicnrPerddMontr",
+      "evidence": "Estrutura documentada no SQL de periodicidade. Confirmar implantação na origem; o script não foi executado.",
+      "services": "IA-04",
+      "previous_alias": "ref.TB_DicnrPerddMontr"
+    },
+    "externo.ParametroAutoLab": {
+      "name": "externo.ParametroAutoLab",
+      "logical": "Referência de parâmetro AutoLab",
+      "domain": "00 Referências corporativas",
+      "concept": "Parâmetro",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "HexParmt": {
+          "name": "HexParmt",
+          "type": "uniqueidentifier",
+          "nullable": null,
+          "logical": "Identificador parâmetro",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        },
+        "DesNome": {
+          "name": "DesNome",
+          "type": "varchar(150)",
+          "nullable": null,
+          "logical": "Descrição recebida",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        }
+      },
+      "pk": [
+        "HexParmt"
+      ],
+      "us": [
+        "US_015",
+        "US_016",
+        "US_017",
+        "US_018",
+        "US_019",
+        "US_020",
+        "US_021",
+        "US_022",
+        "US_023",
+        "US_024",
+        "US_026",
+        "US_028",
+        "US_039",
+        "US_040",
+        "US_043",
+        "US_044",
+        "US_045",
+        "US_050",
+        "US_051",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_076",
+        "US_080",
+        "US_081",
+        "US_085",
+        "US_088",
+        "US_090"
+      ],
+      "refs": [
+        "BAL-REF005",
+        "BAL-REF006",
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF020",
+        "BAL-REF021",
+        "BAL-REF029",
+        "BAL-REF030",
+        "BAL-REF048",
+        "BAL-REF049",
+        "BAL-REF050",
+        "BAL-REF051",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF065",
+        "BAL-REF075",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF085",
+        "BAL-REF087",
+        "BAL-REF088",
+        "BAL-REF089",
+        "BAL-REF098",
+        "BAL-REF101"
+      ],
+      "storage": "external_service",
+      "source_system": "AutoLab",
+      "source_table": "Parâmetro AutoLab — tabela física não confirmada",
+      "evidence": "Alias da V1 era proposta local, não nome comprovado de tabela AutoLab. Tipo do identificador sustentado pelo stage InfoÁguas.",
+      "services": "AL-01",
+      "previous_alias": "ref.TB_ParmtAutoLab"
+    },
+    "externo.UnidadeAutoLab": {
+      "name": "externo.UnidadeAutoLab",
+      "logical": "Referência de unidade AutoLab",
+      "domain": "00 Referências corporativas",
+      "concept": "Unidade",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "NumUniddMedda": {
+          "name": "NumUniddMedda",
+          "type": "int",
+          "nullable": null,
+          "logical": "Identificador unidade medida",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        },
+        "DesNome": {
+          "name": "DesNome",
+          "type": "varchar(150)",
+          "nullable": null,
+          "logical": "Descrição recebida",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        }
+      },
+      "pk": [
+        "NumUniddMedda"
+      ],
+      "us": [
+        "US_015",
+        "US_016",
+        "US_017",
+        "US_018",
+        "US_019",
+        "US_020",
+        "US_021",
+        "US_022",
+        "US_023",
+        "US_024",
+        "US_026",
+        "US_028",
+        "US_039",
+        "US_040",
+        "US_043",
+        "US_044",
+        "US_045",
+        "US_050",
+        "US_051",
+        "US_065",
+        "US_076",
+        "US_080",
+        "US_081",
+        "US_085",
+        "US_088",
+        "US_090"
+      ],
+      "refs": [
+        "BAL-REF005",
+        "BAL-REF006",
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF020",
+        "BAL-REF021",
+        "BAL-REF029",
+        "BAL-REF030",
+        "BAL-REF048",
+        "BAL-REF049",
+        "BAL-REF050",
+        "BAL-REF051",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF075",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF085",
+        "BAL-REF087",
+        "BAL-REF088"
+      ],
+      "storage": "external_service",
+      "source_system": "AutoLab",
+      "source_table": "Unidade AutoLab — tabela física não confirmada",
+      "evidence": "Alias da V1 era proposta local, não nome comprovado de tabela AutoLab. Tipo do identificador sustentado pelo stage InfoÁguas.",
+      "services": "AL-01",
+      "previous_alias": "ref.TB_UnidAutoLab"
+    },
+    "externo.LaboratorioAutoLab": {
+      "name": "externo.LaboratorioAutoLab",
+      "logical": "Referência de laboratório AutoLab",
+      "domain": "00 Referências corporativas",
+      "concept": "Laboratório",
+      "grain": "Referência externa consumida por serviço; nenhuma tabela local será criada.",
+      "source": "Evidência da origem / contrato a validar",
+      "columns": {
+        "NumLabrt": {
+          "name": "NumLabrt",
+          "type": "int",
+          "nullable": null,
+          "logical": "Identificador laboratório",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        },
+        "DesNome": {
+          "name": "DesNome",
+          "type": "varchar(150)",
+          "nullable": null,
+          "logical": "Descrição recebida",
+          "note": "Campo externo: tipo de referência para integração, não coluna local. Nome, formato de transporte e obrigatoriedade no contrato precisam de validação.",
+          "origin": "P",
+          "identity": false,
+          "default": null,
+          "us": [],
+          "labels": []
+        }
+      },
+      "pk": [
+        "NumLabrt"
+      ],
+      "us": [
+        "US_040",
+        "US_051",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_076",
+        "US_077",
+        "US_083",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_090"
+      ],
+      "refs": [
+        "BAL-REF005",
+        "BAL-REF009",
+        "BAL-REF010",
+        "BAL-REF011",
+        "BAL-REF012",
+        "BAL-REF013",
+        "BAL-REF029",
+        "BAL-REF030",
+        "BAL-REF041",
+        "BAL-REF052",
+        "BAL-REF053",
+        "BAL-REF054",
+        "BAL-REF055",
+        "BAL-REF059",
+        "BAL-REF060",
+        "BAL-REF075",
+        "BAL-REF076",
+        "BAL-REF078",
+        "BAL-REF079",
+        "BAL-REF081",
+        "BAL-REF082",
+        "BAL-REF083",
+        "BAL-REF084",
+        "BAL-REF085",
+        "BAL-REF087",
+        "BAL-REF088",
+        "BAL-REF089",
+        "BAL-REF098",
+        "BAL-REF101"
+      ],
+      "storage": "external_service",
+      "source_system": "AutoLab",
+      "source_table": "Laboratório AutoLab — tabela física não confirmada",
+      "evidence": "Alias da V1 era proposta local, não nome comprovado de tabela AutoLab. Tipo do identificador sustentado pelo stage InfoÁguas.",
+      "services": "AL-01",
+      "previous_alias": "ref.TB_LabAutoLab"
+    }
+  },
+  "services": [
+    {
+      "id": "IA-01",
+      "system": "InfoÁguas",
+      "operation": "Consultar e pesquisar pontos de monitoramento",
+      "source": [
+        "dbo.TB_PontoMontr"
+      ],
+      "entities": [
+        "externo.PontoInfoAguas"
+      ],
+      "input": "Identificador corporativo; filtros e paginação a definir.",
+      "output": "NumPontoMontr, DesPontoMontr, NumTipoPontoMontr, NumTipoCoord, GeoPontoMontr, NumSitcoPontoMontr.",
+      "rules": "Retornar códigos estáveis e distinguir ponto ausente, inativo e falha técnica. Geography na origem deve ter representação de transporte e SRID definidos; não pressupor objeto SQL no JSON.",
+      "status": "Serviço InfoÁguas a desenvolver; rota e contrato não definidos.",
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_075",
+        "US_076",
+        "US_077",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_093",
+        "US_094"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "IA-02",
+      "system": "InfoÁguas",
+      "operation": "Manter dados corporativos do ponto conforme US_001",
+      "source": [
+        "dbo.TB_PontoMontr"
+      ],
+      "entities": [
+        "externo.PontoInfoAguas"
+      ],
+      "input": "Atributos corporativos alteráveis autorizados; identificador na alteração; chave de idempotência proposta.",
+      "output": "NumPontoMontr atribuído/preservado na origem e confirmação da operação.",
+      "rules": "Separar campos corporativos de praia, grupo e complemento Balneabilidade. Validar quais operações de inclusão/alteração/inativação cabem ao serviço. Não executar SQL direto da aplicação consumidora.",
+      "status": "Serviço InfoÁguas a desenvolver; permissões e conjunto de operações a homologar.",
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_075",
+        "US_076",
+        "US_077",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_093",
+        "US_094"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "IA-03",
+      "system": "InfoÁguas",
+      "operation": "Consultar domínios do ponto",
+      "source": [
+        "dbo.TB_DicnrTipoPontoMontr",
+        "dbo.TB_DicnrSitcoPontoMontr",
+        "dbo.TB_DicnrTipoCoord"
+      ],
+      "entities": [
+        "externo.PontoInfoAguas"
+      ],
+      "input": "Família de domínio; filtro de vigência/situação quando suportado.",
+      "output": "Tipo: NumTipoPontoMontr tinyint, DesTipoPontoMontr varchar(25), SglTipoPontoMontr varchar(2). Situação: NumSitcoPontoMontr tinyint, DesSitcoPontoMontr varchar(20), SitSitcoPontoMontr char(1). Coordenada: NumTipoCoord int, DesTipoCoord varchar(20).",
+      "rules": "Tipos SQL documentam a origem, não um contrato publicado. Não fixar código 12 como balneabilidade por inferência.",
+      "status": "Serviço InfoÁguas a desenvolver; pode ser operação conjunta ou serviços separados.",
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_075",
+        "US_076",
+        "US_077",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_093",
+        "US_094"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "IA-04",
+      "system": "InfoÁguas",
+      "operation": "Consultar periodicidades de monitoramento",
+      "source": [
+        "dbo.TB_DicnrPerddMontr"
+      ],
+      "entities": [
+        "externo.PeriodicidadeInfoAguas"
+      ],
+      "input": "Identificador da periodicidade; situação quando disponível.",
+      "output": "NumPerddMontr tinyint, DesPerddMontr varchar(20), QtdDiaPerddMontr smallint, QtdMesPerddMontr smallint, FlgCalclPerddMontr char(2), SitPerddMontr char(1).",
+      "rules": "Evidência: SQL fornecido. Confirmar que a alteração prevista no script foi implantada no InfoÁguas; não executá-lo como parte da instalação Balneabilidade.",
+      "status": "Serviço InfoÁguas a desenvolver; confirmar versão vigente da tabela.",
+      "us": [
+        "US_001",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_076",
+        "US_077",
+        "US_078",
+        "US_079",
+        "US_084",
+        "US_086",
+        "US_089"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "BU-01",
+      "system": "Banco Único — responsabilidade indicada na arquitetura",
+      "operation": "Consultar municípios e correspondência de identificadores",
+      "source": [
+        "dbo.TB_DicnrMuncp"
+      ],
+      "entities": [
+        "externo.MunicipioCorporativo"
+      ],
+      "input": "NumMuncp; código IBGE quando houver correspondência homologada.",
+      "output": "Identificador, descrição e UF; código IBGE apenas se disponibilizado pelo contrato.",
+      "rules": "NumMuncp int não equivale automaticamente a IBGE nem a NMUNCP smallint. Confirmar catálogo do serviço; não atribuir sua implementação ao InfoÁguas apenas porque aparece no dicionário.",
+      "status": "Contrato e disponibilidade do serviço a confirmar; arquitetura prevê cache diário.",
+      "us": [
+        "US_001",
+        "US_002",
+        "US_003",
+        "US_004",
+        "US_005",
+        "US_006",
+        "US_007",
+        "US_008",
+        "US_031",
+        "US_032",
+        "US_033",
+        "US_034",
+        "US_035",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_075",
+        "US_078",
+        "US_079",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_092"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "BU-02",
+      "system": "Banco Único — responsabilidade indicada na arquitetura",
+      "operation": "Consultar unidades federativas",
+      "source": [
+        "dbo.TB_DicnrUniddFedrt"
+      ],
+      "entities": [
+        "externo.UnidadeFederativaCorporativa"
+      ],
+      "input": "Sigla da UF, quando necessário.",
+      "output": "SglUniddFedrt e descrições necessárias; catálogo exato a confirmar.",
+      "rules": "Estrutura documentada no modelo unificado acessado pelo InfoÁguas; autoridade operacional e payload devem ser confirmados.",
+      "status": "Contrato e disponibilidade do serviço a confirmar.",
+      "us": [
+        "US_005",
+        "US_031",
+        "US_032",
+        "US_033",
+        "US_034",
+        "US_035",
+        "US_075",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "BU-03",
+      "system": "Banco Único — responsabilidade indicada na arquitetura",
+      "operation": "Consultar UGRHI e correspondência municipal",
+      "source": [
+        "dicionario.UGRHI",
+        "dicionario.MUNCPUGRHI"
+      ],
+      "entities": [
+        "externo.UgrhiCorporativa",
+        "externo.MunicipioCorporativo"
+      ],
+      "input": "NUGRHI e/ou identificador municipal validado.",
+      "output": "NUGRHI tinyint, DUGRHI varchar(30); relação legada NMUNCP smallint/NUGRHI e ISITCA char(1), quando o serviço expuser.",
+      "rules": "Não presumir igualdade de NMUNCP e NumMuncp. O de-para local não é cópia da tabela de origem; manter apenas correspondência homologada necessária.",
+      "status": "Contrato, cardinalidade e de-para a confirmar.",
+      "us": [
+        "US_001",
+        "US_002",
+        "US_003",
+        "US_004",
+        "US_005",
+        "US_006",
+        "US_007",
+        "US_008",
+        "US_031",
+        "US_032",
+        "US_033",
+        "US_034",
+        "US_035",
+        "US_057",
+        "US_058",
+        "US_059",
+        "US_060",
+        "US_061",
+        "US_074",
+        "US_075",
+        "US_078",
+        "US_079",
+        "US_080",
+        "US_081",
+        "US_082",
+        "US_083",
+        "US_084",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_089",
+        "US_092"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    },
+    {
+      "id": "AL-01",
+      "system": "AutoLab",
+      "operation": "Receber resultados e metadados de parâmetro, unidade e laboratório",
+      "source": [
+        "Tabela física AutoLab não confirmada; referência técnica: stage InfoÁguas"
+      ],
+      "entities": [
+        "externo.ParametroAutoLab",
+        "externo.UnidadeAutoLab",
+        "externo.LaboratorioAutoLab"
+      ],
+      "input": "Janela/lote e seleção de resultados conforme contrato de importação.",
+      "output": "Resultados, identificadores e descrições dos parâmetros, unidades e laboratórios. Identificador de parâmetro UUID e demais códigos int têm evidência no stage, sem garantir nomes do payload AutoLab.",
+      "rules": "Não tratar TB_ParmtAutoLab/TB_UnidAutoLab/TB_LabAutoLab da V1 como tabelas existentes AutoLab. Metadados podem vir junto dos resultados; não pressupor três APIs de consulta adicionais.",
+      "status": "Integração prevista; contrato, acesso e disponibilidade a confirmar.",
+      "us": [
+        "US_015",
+        "US_016",
+        "US_017",
+        "US_018",
+        "US_019",
+        "US_020",
+        "US_021",
+        "US_022",
+        "US_023",
+        "US_024",
+        "US_026",
+        "US_028",
+        "US_039",
+        "US_040",
+        "US_043",
+        "US_044",
+        "US_045",
+        "US_050",
+        "US_051",
+        "US_052",
+        "US_053",
+        "US_054",
+        "US_055",
+        "US_065",
+        "US_076",
+        "US_077",
+        "US_080",
+        "US_081",
+        "US_083",
+        "US_085",
+        "US_086",
+        "US_087",
+        "US_088",
+        "US_090"
+      ],
+      "endpoint": null,
+      "protocol": null,
+      "contract_status": "Proposta funcional; não implementado nem testado nesta entrega."
+    }
+  ],
+  "external_relationships": [
+    {
+      "child": "externo.MunicipioCorporativo",
+      "cols": [
+        "SglUniddFedrt"
+      ],
+      "parent": "externo.UnidadeFederativaCorporativa",
+      "refs": [
+        "SglUniddFedrt"
+      ],
+      "optional": true,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_MuncpUgrhiBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_MuncpUgrhiBaln",
+      "cols": [
+        "NUGRHI"
+      ],
+      "parent": "externo.UgrhiCorporativa",
+      "refs": [
+        "NUGRHI"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PontoBaln",
+      "cols": [
+        "NumPontoMontr"
+      ],
+      "parent": "externo.PontoInfoAguas",
+      "refs": [
+        "NumPontoMontr"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PontoBaln",
+      "cols": [
+        "NumPerddMontr"
+      ],
+      "parent": "externo.PeriodicidadeInfoAguas",
+      "refs": [
+        "NumPerddMontr"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PraiaMuncpBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_MuncpLitrBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_LabConvBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_CidadaoBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_InstitBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PadroMensBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PadroMensBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PadroSemBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PadroSemBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_CritOmsBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_CritOmsBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_CritAnMensBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_CritAnMensBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ConvrUnidBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ConvrUnidBaln",
+      "cols": [
+        "NumUnidOrigem"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ConvrUnidBaln",
+      "cols": [
+        "NumUnidDestino"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_AmostBaln",
+      "cols": [
+        "NumLabrt"
+      ],
+      "parent": "externo.LaboratorioAutoLab",
+      "refs": [
+        "NumLabrt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltBaln",
+      "cols": [
+        "NumUnidOriginal"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltConvBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltConvBaln",
+      "cols": [
+        "NumUniddMedda"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ResltConvBaln",
+      "cols": [
+        "NumUnidOriginal"
+      ],
+      "parent": "externo.UnidadeAutoLab",
+      "refs": [
+        "NumUniddMedda"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_MemCalclBaln",
+      "cols": [
+        "HexParmt"
+      ],
+      "parent": "externo.ParametroAutoLab",
+      "refs": [
+        "HexParmt"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PontoHistBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PontoHistBaln",
+      "cols": [
+        "NUGRHI"
+      ],
+      "parent": "externo.UgrhiCorporativa",
+      "refs": [
+        "NUGRHI"
+      ],
+      "optional": true,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_PontoHistBaln",
+      "cols": [
+        "NumPerddMontr"
+      ],
+      "parent": "externo.PeriodicidadeInfoAguas",
+      "refs": [
+        "NumPerddMontr"
+      ],
+      "optional": false,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ConsolAreaBaln",
+      "cols": [
+        "NumMuncp"
+      ],
+      "parent": "externo.MunicipioCorporativo",
+      "refs": [
+        "NumMuncp"
+      ],
+      "optional": true,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    },
+    {
+      "child": "bal.TB_ConsolAreaBaln",
+      "cols": [
+        "NUGRHI"
+      ],
+      "parent": "externo.UgrhiCorporativa",
+      "refs": [
+        "NUGRHI"
+      ],
+      "optional": true,
+      "note": "Referência sem FK física: validar identificador, existência e situação pelo serviço; indisponibilidade não equivale a inexistência. Não há transação SQL compartilhada com a origem.",
+      "mechanism": "service_reference"
+    }
+  ]
+}

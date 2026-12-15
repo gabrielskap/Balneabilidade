@@ -1,0 +1,10 @@
+digraph G {
+graph [rankdir=LR, bgcolor="white", pad="0.4", nodesep="0.45", ranksep="1.0", splines=polyline, fontname="Arial", fontsize=20, label="09 Operação e auditoria — modelo fisico", labelloc=t];
+node [shape=plain, fontname="Arial", fontsize=11];
+edge [fontname="Arial", fontsize=9, color="#64748b", arrowsize=0.7, dir=both];
+"bal.TB_AvisoBaln" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#cfe4ed"><B>bal.TB_AvisoBaln</B></TD></TR><TR><TD ALIGN="LEFT">DatAviso : datetime2(0)</TD></TR><TR><TD ALIGN="LEFT">DesTipoAviso : varchar(100)</TD></TR><TR><TD ALIGN="LEFT">DesMensagem : varchar(2000)</TD></TR><TR><TD ALIGN="LEFT">PK NumAviso : bigint</TD></TR><TR><TD ALIGN="LEFT">FK NumEvento : bigint ?</TD></TR><TR><TD ALIGN="LEFT">FK NumLote : bigint ?</TD></TR></TABLE>>];
+"bal.TB_LogBaln" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#cfe4ed"><B>bal.TB_LogBaln</B></TD></TR><TR><TD ALIGN="LEFT">CodUsuario : varchar(100) ?</TD></TR><TR><TD ALIGN="LEFT">DesFuncao : varchar(150)</TD></TR><TR><TD ALIGN="LEFT">CodAcao : varchar(40)</TD></TR><TR><TD ALIGN="LEFT">DatEvento : datetime2(0)</TD></TR><TR><TD ALIGN="LEFT">DesValorAnterior : varchar(max) ?</TD></TR><TR><TD ALIGN="LEFT">SitIntegracao : varchar(30) ?</TD></TR><TR><TD ALIGN="LEFT">PK NumEvento : bigint</TD></TR><TR><TD ALIGN="LEFT">CodCorrelacao : uniqueidentifier</TD></TR><TR><TD ALIGN="LEFT">DesObjeto : varchar(200) ?</TD></TR><TR><TD ALIGN="LEFT">DesChaveObjeto : varchar(200) ?</TD></TR><TR><TD ALIGN="LEFT">DesValorPosterior : nvarchar(max) ?</TD></TR></TABLE>>];
+"bal.TB_LoteBaln" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#e2e8f0"><B>bal.TB_LoteBaln</B></TD></TR><TR><TD ALIGN="LEFT">PK NumLote : bigint</TD></TR><TR><TD><I>referência a outro domínio</I></TD></TR></TABLE>>];
+"bal.TB_LogBaln" -> "bal.TB_AvisoBaln" [arrowtail="odottee", arrowhead="odotcrow", taillabel="0..1", headlabel="0..N", label="NumEvento"];
+"bal.TB_LoteBaln" -> "bal.TB_AvisoBaln" [arrowtail="odottee", arrowhead="odotcrow", taillabel="0..1", headlabel="0..N", label="NumLote"];
+}

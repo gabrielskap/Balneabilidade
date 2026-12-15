@@ -1,0 +1,606 @@
+@import "@govbr-ds/core/dist/core.min.css";
+@import "@govbr-ds/core/dist/components/step/step.min.css";
+@import "@govbr-ds/core/dist/components/modal/modal.min.css";
+@import "@govbr-ds/core/dist/components/table/table.min.css";
+@import "@govbr-ds/core/dist/components/upload/upload.min.css";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+@import "leaflet/dist/leaflet.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── PROTEÇÃO TOTAL DOS ÍCONES FONTAWESOME ─── */
+/* Garante que nenhuma regra de tipografia sobreponha os glifos de ícones */
+i.fa,
+i.fas,
+i.far,
+i.fab,
+.fa,
+.fas,
+.far,
+.fab,
+[class*="fa-"],
+[class*="fa-"]::before,
+.fa::before,
+.fas::before,
+.far::before,
+.fab::before {
+  font-family: "Font Awesome 5 Free", "FontAwesome" !important;
+  font-style: normal !important;
+  font-weight: 900 !important;
+}
+
+.far,
+.far::before {
+  font-weight: 400 !important;
+}
+
+.fab,
+.fab::before {
+  font-family: "Font Awesome 5 Brands", "FontAwesome" !important;
+  font-weight: 400 !important;
+}
+
+/* ─── REDIRECIONAMENTO DE FONTES PARA MONTSERRAT (ITEM 14 DO MANUAL) ─── */
+/* Mapeia qualquer requisição por Rawline, Raleway ou Futura para Montserrat */
+@font-face {
+  font-family: "Rawline";
+  src: local("Montserrat");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Raleway";
+  src: local("Montserrat");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: local("Montserrat");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura PT";
+  src: local("Montserrat");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+/* ─── VARIÁVEIS GLOBAIS DE TIPOGRAFIA E CORES INSTITUCIONAIS ─── */
+:root,
+:host,
+html,
+body,
+br-button,
+br-modal,
+br-input,
+br-select,
+br-switch,
+br-tag,
+br-item,
+br-header,
+br-menu,
+br-tab,
+br-step,
+br-upload {
+  /* Tipografia Padrão Oficial CETESB: Montserrat para toda a interface */
+  --font-family-base: "Montserrat", sans-serif !important;
+  --font-family-display: "Montserrat", sans-serif !important;
+  --font-family-heading: "Montserrat", sans-serif !important;
+  --font-family-support: "Montserrat", sans-serif !important;
+  --font-family-body: "Montserrat", sans-serif !important;
+
+  /* Marca Oficial CETESB (Item 5 do Manual) */
+  --font-family-brand: "Helvetica", "Arial", sans-serif !important;
+
+  /* ─── Azul Institucional Oficial CETESB (Item 8.1 do Manual) ─── */
+  --color-primary-default: #0099FF !important;
+  --color-primary-lighten-01: #33adff !important;
+  --color-primary-darken-01: #0080e6 !important;
+  --color-cetesb-dark-bg: #3C3C3B !important;
+  --interactive: #0099FF !important;
+  --interactive-rgb: 0, 153, 255 !important;
+  --interactive-light: #0099FF !important;
+  --interactive-light-rgb: 0, 153, 255 !important;
+}
+
+html {
+  font-family: "Montserrat", sans-serif;
+  font-size: 16px;
+  color: #333333;
+  background-color: #f0f0f0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  font-family: "Montserrat", sans-serif !important;
+  line-height: 1.55;
+}
+
+/* Custom Elements do SERPRO / DSGov */
+br-button,
+br-modal,
+br-input,
+br-select,
+br-switch,
+br-tag,
+br-item,
+br-upload,
+br-header,
+br-menu,
+br-tab,
+br-step {
+  font-family: "Montserrat", sans-serif !important;
+}
+
+br-button span,
+br-button a,
+br-button button,
+.br-button,
+button,
+[role="button"] {
+  font-family: "Montserrat", sans-serif !important;
+  font-weight: 600;
+}
+
+/* ─── HIERARQUIA TIPOGRÁFICA MONTSERRAT (UI, UX WRITING & LEGIBILIDADE) ─── */
+
+/* 1. Títulos e Destaques */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6,
+.table-title,
+.modal-title,
+.stat-value,
+.kpi-value {
+  font-family: "Montserrat", sans-serif !important;
+  color: #071d41;
+}
+
+h1,
+.h1 {
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h2,
+.h2 {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+h3,
+.h3 {
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+h4,
+h5,
+h6,
+.h4,
+.h5,
+.h6 {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 2. Botões, Navegação, Abas, Passos, Badges e Chips */
+button,
+[role="button"],
+.br-button,
+.br-tab,
+.br-step,
+.br-tag,
+.br-header-title,
+.br-header-subtitle,
+.br-menu-item,
+.br-menu-link {
+  font-family: "Montserrat", sans-serif !important;
+  font-weight: 600;
+}
+
+/* 3. Textos Corridos, Parágrafos, UX Writing, Tabelas de Dados e Formulários */
+p,
+article,
+section p,
+label,
+.label,
+.form-text,
+.help-text,
+.help,
+.tooltip,
+table,
+table th,
+table td,
+.br-table,
+.br-table th,
+.br-table td,
+input,
+textarea,
+select,
+.br-input,
+.br-input input,
+.br-select,
+.br-select select,
+.br-textarea,
+.br-textarea textarea,
+.br-upload,
+.br-item {
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+p,
+article {
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+table th,
+.br-table th {
+  font-weight: 600;
+}
+
+/* Foco obrigatório DSGov (WCAG 2.1 AA) */
+:focus-visible {
+  outline: 2px dashed #c2850c !important;
+  outline-offset: 3px !important;
+}
+
+/* Smooth transitions for interactive elements */
+button,
+a,
+input,
+select,
+textarea {
+  transition: all 0.15s ease;
+}
+
+/* Utilitários Específicos de Tipografia */
+.font-primary,
+.font-futura,
+.font-montserrat,
+.font-support,
+.font-heading,
+.font-display,
+.font-body {
+  font-family: "Montserrat", sans-serif !important;
+}
+
+.font-brand {
+  font-family: "Helvetica", "Arial", sans-serif !important;
+}
+
+/* Padronização DSGov: Cards com bordas retas (0px) */
+.br-card,
+.br-modal .br-card,
+.br-table {
+  border-radius: 0px !important;
+}
+
+/* ── Padronização DSGov: Cabeçalho Oficial (.br-header) & Logo CETESB ── */
+.br-header {
+  height: 72px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.br-header>div,
+.container-fluid {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.br-header .header-logo img {
+  height: 44px !important;
+  max-height: 48px !important;
+  width: auto !important;
+  object-fit: contain !important;
+}
+
+@media (max-width: 639px) {
+  .br-header .header-logo img {
+    height: 40px !important;
+    max-height: 44px !important;
+  }
+
+  .br-header .header-logo .header-sign {
+    display: flex !important;
+  }
+}
+
+/* ── Padronização DSGov: Menu Lateral Oficial (.br-menu) ── */
+@media (min-width: 1024px) {
+
+  .br-menu .menu-header,
+  aside.br-menu .menu-header {
+    display: none !important;
+  }
+
+  aside.br-menu {
+    position: fixed !important;
+    top: 72px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 260px !important;
+    z-index: 30 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    overflow-y: auto !important;
+  }
+}
+
+@media (max-width: 1023px) {
+
+  .br-menu .menu-header,
+  aside.br-menu .menu-header {
+    display: flex !important;
+  }
+}
+
+/* Padronização DSGov: Paginação Oficial (.br-pagination) */
+.br-pagination .page {
+  cursor: pointer;
+  text-decoration: none !important;
+  user-select: none;
+  font-family: var(--font-family-base) !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.br-pagination .page.active {
+  background-color: var(--color-primary-default, #0099FF) !important;
+  color: #ffffff !important;
+}
+
+.br-pagination .page:not(.active):hover {
+  background-color: rgba(0, 153, 255, 0.08) !important;
+  color: var(--color-primary-default, #0099FF) !important;
+}
+
+/* Scrollbar suave */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9e9d9d;
+}
+
+/* ── Utilitários Explícitos CETESB & Alto Contraste ── */
+.bg-cetesb {
+  background-color: #0099FF !important;
+}
+
+.bg-cetesb-hover:hover {
+  background-color: #0080e6 !important;
+}
+
+.text-cetesb {
+  color: #0099FF !important;
+}
+
+.border-cetesb {
+  border-color: #0099FF !important;
+}
+
+.bg-cetesb-pastel {
+  background-color: #e0f2fe !important;
+}
+
+.bg-cetesb-bg {
+  background-color: #f0f8ff !important;
+}
+
+.bg-cetesb-dark-bg {
+  background-color: #3C3C3B !important;
+}
+
+/* ── Paleta de Cores de Apoio Oficial CETESB (Item 12 - Natureza) ── */
+.bg-cetesb-apoio-azul-agua { background-color: #009FE3 !important; }
+.bg-cetesb-apoio-azul-profundo { background-color: #1A5F89 !important; }
+.bg-cetesb-apoio-azul-celeste { background-color: #089DDE !important; }
+.bg-cetesb-apoio-verde-petroleo { background-color: #014550 !important; }
+.bg-cetesb-apoio-verde-esmeralda { background-color: #00A27F !important; }
+.bg-cetesb-apoio-verde-claro { background-color: #A2E571 !important; }
+.bg-cetesb-apoio-laranja { background-color: #FCA001 !important; }
+.bg-cetesb-apoio-amarelo { background-color: #FFC80B !important; }
+.bg-cetesb-apoio-coral { background-color: #EA4D2A !important; }
+.bg-cetesb-apoio-marrom-escuro { background-color: #5E3B1B !important; }
+.bg-cetesb-apoio-marrom-claro { background-color: #997052 !important; }
+
+/* Botões compatíveis com o padrão oficial DSGov (.br-button) */
+.btn-primary-cetesb {
+  background-color: var(--color-primary-default, #0099FF) !important;
+  color: #ffffff !important;
+  font-family: var(--font-family-base) !important;
+  font-weight: 600 !important;
+  border-radius: 100em !important;
+  border: 1px solid transparent !important;
+  transition: all 0.15s ease !important;
+}
+
+.btn-primary-cetesb:hover {
+  background-color: #0080e6 !important;
+}
+
+.btn-primary-cetesb * {
+  color: #ffffff !important;
+}
+
+.btn-secondary-cetesb {
+  background-color: transparent !important;
+  color: var(--color-primary-default, #0099FF) !important;
+  border: 1px solid var(--color-primary-default, #0099FF) !important;
+  font-family: var(--font-family-base) !important;
+  font-weight: 600 !important;
+  border-radius: 100em !important;
+  transition: all 0.15s ease !important;
+}
+
+.btn-secondary-cetesb:hover {
+  background-color: rgba(0, 153, 255, 0.08) !important;
+  border-color: #0080e6 !important;
+}
+
+/* Stacking context isolation for maps so Leaflet controls never bleed through modals */
+.map-container-isolated,
+.leaflet-container {
+  isolation: isolate;
+}
+
+/* Modais e dialogs devem sempre sobrepor mapas e cabeçalhos */
+[role="dialog"][aria-modal="true"] {
+  z-index: 9999 !important;
+}
+
+/* ── Leaflet Custom Markers & Popups ── */
+.cesteb-marker,
+.cesteb-label {
+  background: transparent !important;
+  border: none !important;
+}
+
+.cesteb-popup .leaflet-popup-content-wrapper {
+  border-radius: 0px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-family-support);
+  padding: 0;
+}
+
+.cesteb-popup .leaflet-popup-content {
+  margin: 14px 16px;
+  line-height: 1.45;
+}
+
+.cesteb-popup .leaflet-popup-tip {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Hide default Leaflet marker shadows for our custom div icons */
+.leaflet-marker-icon.cesteb-marker img,
+.leaflet-marker-icon.cesteb-label img,
+.leaflet-marker-shadow {
+  display: none !important;
+}
+
+/* ── Leaflet Scale Bar ── */
+.leaflet-control-scale-line {
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(8px) !important;
+  border-color: rgba(0, 0, 0, 0.3) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  color: #1b1b1b !important;
+}
+
+/* ── Leaflet Attribution ── */
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(4px) !important;
+  font-size: 10px !important;
+  font-family: var(--font-family-support) !important;
+  color: #555 !important;
+  border-radius: 4px 0 0 0 !important;
+  padding: 2px 6px !important;
+}
+
+/* ── Leaflet Zoom Controls ── */
+.leaflet-control-zoom a {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(8px) !important;
+  color: #1b1b1b !important;
+  font-weight: 700 !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #ffffff !important;
+}
+/* ── Acessibilidade do Portal Público (barra gov.br) ─────────────────────────
+   Classes aplicadas no <html> pela BarraAcessibilidade; só existem no perfil público. */
+
+/* Alto contraste: fundo preto, texto branco, links e botões em amarelo.
+   Mapa, widget VLibras e marcadores de legenda mantêm suas cores. */
+html.alto-contraste,
+html.alto-contraste body {
+  background-color: #000 !important;
+}
+html.alto-contraste *:not(.leaflet-container):not(.leaflet-container *):not(#vlibras-access-wrapper):not(#vlibras-app-root):not(#vlibras-app-root *):not(.ac-manter-cor) {
+  background-color: #000 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+html.alto-contraste a,
+html.alto-contraste a *,
+html.alto-contraste button:not(#vlibras-app-root *),
+html.alto-contraste button:not(#vlibras-app-root *) * {
+  color: #ff0 !important;
+}
+html.alto-contraste button:not(#vlibras-app-root *),
+html.alto-contraste input,
+html.alto-contraste select,
+html.alto-contraste textarea {
+  border: 1px solid #fff !important;
+}
+html.alto-contraste input::placeholder {
+  color: #ccc !important;
+}
+html.alto-contraste :focus-visible {
+  outline: 3px solid #ff0 !important;
+  outline-offset: 2px;
+}
+html.alto-contraste img {
+  background-color: #fff !important;
+}
+
+/* Modo escuro: inversão de luminância preservando o matiz; imagens, mapa,
+   marcadores oficiais de bandeira e VLibras são reinvertidos para manter as cores reais. */
+html.modo-escuro {
+  filter: invert(1) hue-rotate(180deg);
+  background-color: #f0f0f0;
+}
+html.modo-escuro img,
+html.modo-escuro .leaflet-tile-pane,
+html.modo-escuro .leaflet-marker-pane,
+html.modo-escuro #vlibras-access-wrapper,
+html.modo-escuro #vlibras-app-root {
+  filter: invert(1) hue-rotate(180deg);
+}

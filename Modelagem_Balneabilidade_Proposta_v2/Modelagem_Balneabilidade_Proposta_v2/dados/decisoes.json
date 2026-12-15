@@ -1,0 +1,431 @@
+{
+  "decisions": [
+    [
+      "D01",
+      "Fronteira InfoÁguas — premissa confirmada",
+      "Consumir tabelas existentes do InfoÁguas por serviços a desenvolver, sem criar cópias locais. O DDL V2 contém somente bal.",
+      "Definir operações, campos, autorização, protocolo, erros e responsáveis por implementar os serviços. A decisão serviço versus banco compartilhado está encerrada para o InfoÁguas nesta proposta.",
+      "CETESB TI e Hammer",
+      "Orientação do usuário em 02/12/2026; Arquitetura v2.1"
+    ],
+    [
+      "D02",
+      "Ferramenta e nomenclatura",
+      "Entregar modelos portáveis em IE, diagramas SVG/DOT/Mermaid, dicionário e DDL. Schema bal e nomes próprios são propostas; externo é apenas identificador documental.",
+      "Obter Anexo03_PadraoNomenclatura.doc e consolidar o modelo nativo no Enterprise Architect exigido pelo Caderno. Arquitetura cita ERWIN: resolver divergência. Não foi produzido arquivo nativo EA/ERWIN.",
+      "CETESB TI",
+      "Caderno PDF pp.10,12–13,18; Arquitetura v2.1"
+    ],
+    [
+      "D03",
+      "Identificadores externos",
+      "Preservar int para ponto e município documentados; UUID para parâmetro AutoLab. Código IBGE e NMUNCP legado são atributos distintos.",
+      "Homologar de-para com Banco Único e UGRHI; não usar coincidência numérica como equivalência. Validar a hipótese de uma UGRHI corrente por município no complemento local.",
+      "CETESB TI",
+      "IA pp.7,36–37,51–52,66–68; V4-002"
+    ],
+    [
+      "D04",
+      "Coordenadas e código do ponto",
+      "Geografia na referência corporativa; zona UTM no complemento; código inteligente como projeção. Sequencial único por praia e município.",
+      "Confirmar SRID SIRGAS 2000, conversão LAT/LONG–UTM, precisão, unidade da distância e ordem/máscara do código. Gerar sequencial com controle transacional de concorrência.",
+      "CETESB Negócio e TI",
+      "US_001; V4-003/005"
+    ],
+    [
+      "D05",
+      "Vigências e exclusividade",
+      "Vínculos históricos com fim nulo; índice impede dois vínculos abertos do mesmo ponto/grupo.",
+      "Homologar extremos inclusivos/exclusivos, sobreposição de intervalos, grupos exclusivos e efeitos da inativação. Essas regras exigem transação na aplicação.",
+      "CETESB Negócio",
+      "BAL-013/014; V4-006"
+    ],
+    [
+      "D06",
+      "Tipos e limites",
+      "Tipos das USs preservados quando compatíveis; todos os novos tamanhos e nulabilidades são proposta. Sem defaults de consentimento ou classificação.",
+      "Confirmar precisão por parâmetro, limites de anexos, collation/codificação varchar e contratos de identificadores SICACS.",
+      "CETESB TI e Negócio",
+      "V4-004; IA; QP"
+    ],
+    [
+      "D07",
+      "Resultados e correções",
+      "Amostras versionadas; resultados associados à versão, origem e unidade original. Texto e número coexistem quando a origem exigir.",
+      "Confirmar multiplicidade de ensaios por amostra/parâmetro; a proposta usa um resultado por parâmetro/versão. Se houver réplicas, incluir identificador de ensaio e revisar a unicidade.",
+      "CETESB Laboratórios",
+      "US_039/040/050/051; BAL-REF009/030"
+    ],
+    [
+      "D08",
+      "Importação e idempotência",
+      "Stage armazena payload bruto e campos tipados opcionais; registros inválidos não têm FK corporativa obrigatória. Identidade externa única apenas dentro do lote.",
+      "Confirmar chave de registro e revisão de laudo; implementar deduplicação entre lotes no serviço. Hash de payload não é chave de negócio.",
+      "CETESB TI / AutoLab",
+      "US_038/041/046/094; BAL-REF003–009/103"
+    ],
+    [
+      "D09",
+      "Conversão",
+      "Uma versão de conversão por parâmetro e unidades; vínculo do resultado à versão aplicada. Fórmula é especificação, não código executável livre.",
+      "Conciliar fator versus fórmula, intervalos de vigência, arredondamento e limites; homologar execução segura do algoritmo.",
+      "CETESB Laboratórios",
+      "BAL-REF006; BAL-007; US_043–045"
+    ],
+    [
+      "D10",
+      "Critérios e cálculos",
+      "Versão imutável de critério com cinco subtipos. Memória aceita resultado próprio, conveniado ou valor sintético justificado.",
+      "Homologar janela, elegibilidade, última coleta impeditiva, regra mensal, percentil, média geométrica, zero e sinais. Não há valores legais nem fórmulas estatísticas presumidas no SQL.",
+      "CETESB Negócio",
+      "BAL-REF050–055/101/102; US_015–029/052–055"
+    ],
+    [
+      "D11",
+      "Boletim e reemissão",
+      "Cada boletim é uma versão; publicação é evento distinto da geração. Nova versão referencia anterior; ponto mantém cálculo ou versão de origem.",
+      "Homologar estados, momento da substituição, ponto sem classificação, reemissão parcial, numeração pública e janela mensal. Bloquear alteração de versão publicada.",
+      "CETESB Negócio",
+      "BAL-REF056–071; US_056–061/068/069"
+    ],
+    [
+      "D12",
+      "Publicação e checklist",
+      "Checklist e solicitações vinculados à versão. Envio registra tentativa, confirmação externa e evidência por canal e destinatário.",
+      "Homologar bloqueios, ordem transacional entre publicação/PDF/envios, cancelamento e repetição. Sucesso interno não confirma entrega externa.",
+      "CETESB Negócio e TI",
+      "BAL-REF071/072/092–097/100"
+    ],
+    [
+      "D13",
+      "Consolidação e histórico",
+      "Ano pode ter versões; uma corrente. Linhagem relaciona resultados, boletins e critérios utilizados. Históricos QualiPraia podem ter indicadores sem detalhe microbiológico.",
+      "Confirmar período migrado, correspondência de pontos, cobertura histórica, fechamento anual e regra de regenerar somente o último ano.",
+      "CETESB Negócio",
+      "BAL-REF077–079/099; TT-11-01; US_078–092"
+    ],
+    [
+      "D14",
+      "Histórico e cache de outras integrações",
+      "Preservar fotografias históricas, resultados originais e convertidos, payload e evidência de envio. Nenhuma tabela ref é criada no SQL V2.",
+      "O cache diário do Banco Único e os códigos/descrições AutoLab na data da análise, previstos na arquitetura, continuam requisitos a detalhar. Definir estratégia e retenção sem pressupor cópias das tabelas InfoÁguas. Confirmar quais descrições históricas são necessárias além dos identificadores.",
+      "CETESB TI",
+      "Caderno §4.6.2; Arquitetura v2.1; orientação 02/12/2026"
+    ],
+    [
+      "D15",
+      "Auditoria e segurança",
+      "Identidade externa em eventos; não criar senha, perfil ou autorização paralela. Arquivos em repositório, banco contém metadados.",
+      "Homologar matriz de eventos, conteúdo anterior/posterior, acesso, retenção e proteção dos dados pessoais. Não há prazo legal presumido.",
+      "CETESB Segurança",
+      "BAL-REF010/012; V4-007"
+    ],
+    [
+      "D16",
+      "Estoque e trocas",
+      "Estoque como posições históricas, limites por operadora e vigência; planilha versionada, retorno separado de previsão.",
+      "Confirmar permissão de mudar limites, instante de recebimento, prazo operacional, correções de retorno e relação das ocorrências com cada planilha.",
+      "CETESB Operação",
+      "BAL-REF043–048; US_062–067"
+    ],
+    [
+      "D17",
+      "Domínios de apresentação",
+      "Quatro tipos de boletim e códigos 0–4 de coleta são documentados; estados de fluxo e cores do protótipo não definem automaticamente domínio de banco.",
+      "Homologar INDETERMINADA, estados de laudo/revisão/publicação e códigos externos. Não carregar código 12 de tipo de ponto por inferência.",
+      "CETESB Negócio e UX",
+      "Protótipo types/balneabilidade.ts; BAL-REF056/103"
+    ],
+    [
+      "D18",
+      "Prontidão operacional",
+      "DDL novo e índices são revisáveis; validação estrutural local e de sintaxe não prova desempenho ou integração.",
+      "Executar em base isolada da CETESB, testar carga real, concorrência, planos de consulta, restauração e contratos antes de homologar implantação.",
+      "CETESB DBA e Hammer",
+      "Caderno; arquitetura; proposta v2"
+    ]
+  ],
+  "rules": [
+    [
+      "R01",
+      "Inclusão de ponto",
+      "Validar praia/município; receber o número corporativo; gerar sequencial sob bloqueio transacional; gravar complemento e vínculo inicial juntos. Falha parcial no serviço exige reconciliação, não ponto duplicado.",
+      "FK composta + índice único; coordenação entre serviços na aplicação.",
+      "US_001"
+    ],
+    [
+      "R02",
+      "Mudança de cadastro",
+      "Consultar dados corporativos pelo serviço; capturar a fotografia necessária ao boletim/consolidação. Não sobrescrever fotografias publicadas. A fonte corporativa mantém a autoridade sobre o cadastro.",
+      "Serviço + fotografia histórica pontual; não é réplica de cadastro.",
+      "US_001/084/089"
+    ],
+    [
+      "R03",
+      "Vínculo de grupos",
+      "Validar sobreposição e exclusividade para todo intervalo, incluindo concorrência. Ao encerrar, gravar data e motivo quando exigido; não remover histórico.",
+      "CHECK de datas + índice de abertos + transação.",
+      "US_047–049"
+    ],
+    [
+      "R04",
+      "Recepção de registros",
+      "Receber bruto antes de consistir. Consultar serviços para validar ponto, parâmetro, unidade, laboratório e códigos. Serviço indisponível mantém o registro pendente; resposta de não encontrado gera ocorrência identificável.",
+      "Validação externa no adaptador; FKs apenas entre entidades locais.",
+      "US_038/041/046/094"
+    ],
+    [
+      "R05",
+      "Deduplicação e substituição",
+      "Uma repetição de transporte não cria nova amostra. Novo laudo ou correção cria versão, relaciona anterior e mantém os resultados antigos usados em boletins.",
+      "Chave de origem contratada + transação; identidade de registro entre lotes a validar.",
+      "US_039/040/050/051/094"
+    ],
+    [
+      "R06",
+      "Consistência entre lote e etapa",
+      "Ocorrência referencia registro e tentativa do mesmo lote.",
+      "FKs compostas no DDL.",
+      "US_041/046/094"
+    ],
+    [
+      "R07",
+      "Cálculo rastreável",
+      "Registrar versão do motor, critérios, resultados e valores efetivos. Valor 1 por regra de ausência é sintético explícito; não se torna uma coleta ou resultado original.",
+      "CHECK de origem exclusiva na memória + execução do motor.",
+      "US_052–055"
+    ],
+    [
+      "R08",
+      "Quantidade de coletas",
+      "Contar amostras elegíveis distintas; parâmetros de uma amostra não aumentam a contagem. Para cinco semanas, validar regra específica; mensal e anual usam a seleção própria.",
+      "Consulta/motor; nenhuma coluna Resultado1…Resultado5.",
+      "US_052/076/078"
+    ],
+    [
+      "R09",
+      "Subtipos de critério",
+      "Cada NumCritAplic tem exatamente um subtipo compatível com CodTipoCriterio. Proibir alteração de versão utilizada; novas regras criam nova versão.",
+      "FK garante referência; exclusividade/totalidade e imutabilidade no serviço.",
+      "US_015–029"
+    ],
+    [
+      "R10",
+      "Integridade do boletim",
+      "Classificação, cálculo e ponto pertencem ao mesmo boletim. Classe mantida de outra versão deve referenciar o mesmo ponto e uma versão válida.",
+      "FK composta para cálculo; origem histórica validada no serviço.",
+      "US_056–061"
+    ],
+    [
+      "R11",
+      "Publicação",
+      "DatPublicacao fica NULL até confirmação interna efetiva. Revalidar checklist, elegibilidade e versão no instante de publicar; transação preserva boletim/PDF/evento de saída.",
+      "CHECK de datas; protocolo transacional e integração no serviço.",
+      "US_068/069/071"
+    ],
+    [
+      "R12",
+      "Reemissão",
+      "Proibir ciclos de versões e duas substituições efetivas conflitantes. Manter demais pontos conforme último boletim válido de qualquer tipo; não presumir que o anterior do mesmo tipo atende à regra.",
+      "Controle concorrente de estado; não há índice que impeça rascunhos legítimos.",
+      "US_056/061"
+    ],
+    [
+      "R13",
+      "Distribuição",
+      "Persistir tentativa antes de enviar; registrar retornos por canal/destinatário. Repetição de transporte reutiliza chave idempotente. Confirmar externamente quando o canal fornecer evidência.",
+      "Índices únicos + aplicação/adaptador.",
+      "US_072/073"
+    ],
+    [
+      "R14",
+      "Consolidação",
+      "Regenerar somente ano permitido e criar nova versão; trocar FlgAtual na mesma transação. Fontes semanais excluem boletins substituídos conforme corte homologado.",
+      "Unicidade de versão corrente + serviço.",
+      "US_078/079/092"
+    ],
+    [
+      "R15",
+      "Migração histórica",
+      "Reconciliar chaves legadas, contagens por ano/ponto e indicadores; histórico sem resultados detalhados permanece identificável como legado. Não fabricar linhagem inexistente.",
+      "CodOrigem/DesChaveLegado + relatório de reconciliação.",
+      "US_078–084/092"
+    ],
+    [
+      "R16",
+      "Leitura e exportação",
+      "Filtros, listas de meses, símbolos, contagens e exportação ad hoc não criam cadastros. Preservar sinais, seleção e ordenação na saída.",
+      "Camada de consulta; projeções documentadas na rastreabilidade.",
+      "US_074–092"
+    ],
+    [
+      "R17",
+      "Retorno de troca",
+      "Ausência de retorno é NULL; Não é resposta negativa. Motivo obrigatório quando troca não ocorreu; envio não comprova recebimento nem execução em campo.",
+      "CHECK parcial + validações de texto e fluxo.",
+      "US_064/066/067"
+    ],
+    [
+      "R18",
+      "Dados pessoais e arquivos",
+      "Auditoria registra apenas conteúdo aprovado; metadados não contêm credenciais. Arquivo é imutável, com hash e acesso autorizado. Exclusão depende de política validada.",
+      "Permissões, serviço de arquivos e retenção a definir.",
+      "US_031–037/039/074"
+    ],
+    [
+      "R19",
+      "Referências externas",
+      "Persistir somente o identificador externo necessário aos relacionamentos locais e a evidência histórica autorizada. Serviços InfoÁguas a desenvolver realizam as operações na origem. Se o complemento local falhar após a criação corporativa, reconciliar por identificador/chave idempotente, sem recriar o ponto.",
+      "Contrato + idempotência + reconciliação; sem FK remota ou transação distribuída presumida.",
+      "US_001 e demais integrações"
+    ]
+  ],
+  "impacts": [
+    [
+      "MD-01",
+      "USs com Categoria e sigla",
+      "TB_ClassifBaln.DesCatg/SglCatg → TB_CatgBaln, via NumCategoria",
+      "Evita repetição da categoria entre subcategorias e dependência transitiva."
+    ],
+    [
+      "MD-02",
+      "US_001 e demais referências corporativas",
+      "Ref local da V1 → referência externa e serviço",
+      "Excluir oito tabelas ref do DDL. Distinguir InfoÁguas, Banco Único e AutoLab. Remover FKs que cruzavam essa fronteira; conservar identificadores locais."
+    ],
+    [
+      "MD-03",
+      "US_001/084/089 e boletins/consolidações",
+      "Acrescentar TB_PontoHistBaln e vínculos históricos",
+      "Reprodução de situação cadastral usada, sem depender do cadastro atual."
+    ],
+    [
+      "MD-04",
+      "US_015–029/052–055/078–088",
+      "Acrescentar NumCritAplic e TB_CritAplicBaln",
+      "Identidade de versão e FK concreta para os critérios aplicados."
+    ],
+    [
+      "MD-05",
+      "US_039/040/050/051",
+      "Chaves de amostra/resultado, versão anterior e valores originais separados",
+      "Evita sobrescrever evidência e confundir resultados próprios e conveniados."
+    ],
+    [
+      "MD-06",
+      "US_052–055",
+      "Memória com NumResultado OU NumResultadoConv OU substituição sintética",
+      "Elimina referência sem origem e conserva a regra de ausência sem fabricar coleta."
+    ],
+    [
+      "MD-07",
+      "US_038/041/046/094",
+      "Completar stage com payload bruto, lote, chave externa e hash",
+      "Campos tipados podem ficar nulos na recepção; FKs somente após consistência."
+    ],
+    [
+      "MD-08",
+      "US_056–061/068–074",
+      "Chaves de solicitação, cálculo, revisão, versão e entrega",
+      "Campos operacionais completam os relacionamentos sem criar novas telas."
+    ],
+    [
+      "MD-09",
+      "US_062–067",
+      "Estoque e limites versionados; vínculo de ocorrências à planilha",
+      "Mantém posição anterior e distingue previsão de retorno."
+    ],
+    [
+      "MD-10",
+      "US_078–092",
+      "Versão anual, fontes e critérios utilizados",
+      "Reprodução histórica, regeneração controlada e indicação de legado sem detalhe."
+    ],
+    [
+      "MD-11",
+      "US_031–035/072/073",
+      "Entrega por destinatário e preferência institucional",
+      "Persistência complementar para retorno por endereço; preferência institucional é proposta a validar."
+    ],
+    [
+      "MD-12",
+      "US_043–045",
+      "Conversão associada a parâmetro e vigência",
+      "Protótipo já apresenta parâmetro/vigência; necessário evitar conversão global indevida."
+    ],
+    [
+      "MD-13",
+      "US_001 e referências municipais",
+      "TB_MuncpUgrhiBaln e CodIbge como correspondência",
+      "Código IBGE do protótipo não substitui NumMuncp; NMUNCP legado é outra chave."
+    ],
+    [
+      "MD-14",
+      "Todas as USs",
+      "Schema, PKs, FKs, nulabilidade e índices propostos",
+      "Mudanças registradas nesta proposta; nenhum arquivo das USs foi alterado."
+    ],
+    [
+      "MD-15",
+      "Item 4 das 94 USs",
+      "Acrescentar futuramente a natureza de origem/serviço à interpretação de tabela e nome físico",
+      "Os DOCX permanecem intactos. A matriz V2 informa se o destino é campo externo ou coluna própria."
+    ]
+  ],
+  "prototype": [
+    [
+      "PontoBalneabilidade",
+      "numeroCorporativoInfoAguas; codigo; coordenadas",
+      "externo.PontoInfoAguas + bal.TB_PontoBaln",
+      "string do front é transporte; complemento local conserva int corporativo retornado pelo serviço. Código é projeção. UTM e geografia exigem conversão validada."
+    ],
+    [
+      "MunicipioLitoraneoRef",
+      "codigoIbge; ugrhiCodigo; siglaLitoranea",
+      "externo.MunicipioCorporativo + externo.UgrhiCorporativa + bal.TB_MuncpUgrhiBaln + TB_MuncpLitrBaln",
+      "Não equiparar IBGE, NumMuncp e NMUNCP; de-para explícito."
+    ],
+    [
+      "PraiaDicionario / GrupoFuncional",
+      "municipios[]; pontosCount; grupos",
+      "TB_PraiaMuncpBaln / TB_PontoGrupoBaln",
+      "Listas viram associações; contagens e corTag são projeções."
+    ],
+    [
+      "ResultadoAmostra",
+      "resultadoValor; valorOriginal; laudosPdf[]; origem",
+      "TB_AmostBaln/Conv + TB_ResltBaln/Conv + TB_LaudoAnexoBaln",
+      "number do protótipo não fixa precisão SQL. Correções criam versão. Resultado textual de bandeira é suportado."
+    ],
+    [
+      "LoteImportacao / ItemCargaLote",
+      "itensCarga[]; etapaAtual; recebidos; promovidos",
+      "TB_LoteBaln + TB_LoteEtapaBaln + TB_StageBaln + TB_InconsBaln",
+      "Totais e etapa atual são projeções; payload bruto preserva registro não conversível."
+    ],
+    [
+      "RegraConversaoUnidade",
+      "parametro; fatorRegra; vigencia",
+      "TB_ConvrUnidBaln + externo.ParametroAutoLab",
+      "Fórmula não vira execução livre de expressão; versão referenciada pelo resultado."
+    ],
+    [
+      "ClassificacaoBalneabilidade / StatusFluxo",
+      "INDETERMINADA; CONCLUIDO; BLOQUEADO",
+      "Classificação e estados operacionais distintos",
+      "Domínios de UX não comprovam categoria legal ou transição homologada."
+    ],
+    [
+      "SicacsSessionState",
+      "perfil; usuarioNome; sessionExpired",
+      "Identidade externa e contexto de autorização",
+      "Sessão e senha não são persistidas como cadastro paralelo de usuários."
+    ],
+    [
+      "LaboratorioConveniado",
+      "cnpj?",
+      "Sem inclusão automática na proposta",
+      "Campo opcional no protótipo não substitui requisito; decidir em mudança de escopo se deve persistir."
+    ]
+  ]
+}

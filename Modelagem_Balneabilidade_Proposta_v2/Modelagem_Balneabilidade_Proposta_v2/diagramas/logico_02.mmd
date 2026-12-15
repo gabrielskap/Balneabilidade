@@ -1,0 +1,50 @@
+erDiagram
+  bal_TB_CidadaoBaln {
+    varchar_150_ NomCidadao
+    varchar_254_ DesEmail
+    int NumMuncp
+    char_1_ SitRegistro
+    bit FlgRecebeBoletim
+    int NumCidadao PK
+  }
+  bal_TB_DiaColetaLabBaln {
+    int NumLabConv PK
+    tinyint NumDiaSemana PK
+  }
+  bal_TB_EmailOperBaln {
+    int NumOperador PK
+    varchar_254_ DesEmail PK
+  }
+  bal_TB_InstitBaln {
+    varchar_150_ NomResponsavel
+    varchar_254_ DesEmail
+    varchar_150_ DesInstituicao
+    int NumMuncp
+    char_1_ SitRegistro
+    int NumInstit PK
+    bit FlgRecebeBoletim
+  }
+  bal_TB_LabConvBaln {
+    varchar_150_ DesLabConv
+    int NumMuncp
+    varchar_254_ DesEmail
+    varchar_25_ NumTelefone
+    varchar_2000_ DesConvenio
+    char_1_ SitRegistro
+    int NumLabConv PK
+  }
+  bal_TB_OperBandBaln {
+    varchar_150_ DesEmpresa
+    varchar_25_ NumTelefone1
+    varchar_25_ NumTelefone2
+    char_1_ SitRegistro
+    int NumOperador PK
+  }
+  externo_MunicipioCorporativo {
+    int NumMuncp
+  }
+  bal_TB_LabConvBaln ||--o{ bal_TB_DiaColetaLabBaln : "NumLabConv"
+  bal_TB_OperBandBaln ||--o{ bal_TB_EmailOperBaln : "NumOperador"
+  externo_MunicipioCorporativo ||..o{ bal_TB_LabConvBaln : "NumMuncp"
+  externo_MunicipioCorporativo ||..o{ bal_TB_CidadaoBaln : "NumMuncp"
+  externo_MunicipioCorporativo ||..o{ bal_TB_InstitBaln : "NumMuncp"

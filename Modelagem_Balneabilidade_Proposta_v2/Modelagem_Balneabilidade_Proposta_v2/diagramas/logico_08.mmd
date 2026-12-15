@@ -1,0 +1,102 @@
+erDiagram
+  bal_TB_BoletimPontoBaln {
+    bigint NumBoletim PK
+    int NumPontoMontr PK
+  }
+  bal_TB_ClassifAnualBaln {
+    int NumClassifAnual PK
+  }
+  bal_TB_ClassifBaln {
+    int NumClassif PK
+  }
+  bal_TB_ClassifOmsBaln {
+    int NumClassifOms PK
+  }
+  bal_TB_ConsolAnualBaln {
+    smallint NumAno
+    datetime2_0_ DatConsolidacao
+    varchar_100_ CodUsuario
+    varchar_30_ CodOrigem
+    varchar_100_ DesChaveLegado
+    bigint NumConsol PK
+    int NumVersao
+    bit FlgAtual
+    varchar_50_ DesVersaoMotor
+    varchar_30_ SitConsolidacao
+    bigint NumConsolAnterior FK
+  }
+  bal_TB_ConsolAreaBaln {
+    bigint NumConsol FK
+    varchar_20_ CodAbrangencia
+    int NumMuncp
+    tinyint NUGRHI
+    decimal_20_10_ ValMediaGeom
+    bigint NumConsolArea PK
+  }
+  bal_TB_ConsolClassifBaln {
+    bigint NumConsolPonto PK
+    int NumClassif PK
+    int QtdOcorrencias
+    decimal_7_4_ ValPercentual
+  }
+  bal_TB_ConsolCritBaln {
+    bigint NumConsolPonto PK
+    bigint NumCritAplic PK
+  }
+  bal_TB_ConsolFonteBaln {
+    bigint NumFonteConsol PK
+    bigint NumConsolPonto FK
+    bigint NumResultado FK
+    bigint NumResultadoConv FK
+    bigint NumBoletim FK
+    int NumPontoMontr FK
+  }
+  bal_TB_ConsolPontoBaln {
+    int NumPontoMontr FK
+    int QtdColetas
+    decimal_20_10_ ValPercentil95
+    int NumClassifOms FK
+    decimal_20_10_ ValMediaGeom
+    int NumClassifAnual FK
+    bigint NumConsolPonto PK
+    bigint NumConsol FK
+    bigint NumPontoHist FK
+  }
+  bal_TB_CritAplicBaln {
+    bigint NumCritAplic PK
+  }
+  bal_TB_PontoBaln {
+    int NumPontoMontr PK
+  }
+  bal_TB_PontoHistBaln {
+    bigint NumPontoHist PK
+  }
+  bal_TB_ResltBaln {
+    bigint NumResultado PK
+  }
+  bal_TB_ResltConvBaln {
+    bigint NumResultadoConv PK
+  }
+  externo_MunicipioCorporativo {
+    int NumMuncp
+  }
+  externo_UgrhiCorporativa {
+    tinyint NUGRHI
+  }
+  bal_TB_ConsolAnualBaln |o--o{ bal_TB_ConsolAnualBaln : "NumConsolAnterior"
+  bal_TB_ConsolAnualBaln ||--o{ bal_TB_ConsolPontoBaln : "NumConsol"
+  bal_TB_PontoBaln ||--o{ bal_TB_ConsolPontoBaln : "NumPontoMontr"
+  bal_TB_PontoHistBaln |o--o{ bal_TB_ConsolPontoBaln : "NumPontoHist"
+  bal_TB_ClassifOmsBaln |o--o{ bal_TB_ConsolPontoBaln : "NumClassifOms"
+  bal_TB_ClassifAnualBaln |o--o{ bal_TB_ConsolPontoBaln : "NumClassifAnual"
+  bal_TB_ConsolPontoBaln ||--o{ bal_TB_ConsolClassifBaln : "NumConsolPonto"
+  bal_TB_ClassifBaln ||--o{ bal_TB_ConsolClassifBaln : "NumClassif"
+  bal_TB_ConsolAnualBaln ||--o{ bal_TB_ConsolAreaBaln : "NumConsol"
+  externo_MunicipioCorporativo |o..o{ bal_TB_ConsolAreaBaln : "NumMuncp"
+  externo_UgrhiCorporativa |o..o{ bal_TB_ConsolAreaBaln : "NUGRHI"
+  bal_TB_ConsolPontoBaln ||--o{ bal_TB_ConsolFonteBaln : "NumConsolPonto"
+  bal_TB_ResltBaln |o--o{ bal_TB_ConsolFonteBaln : "NumResultado"
+  bal_TB_ResltConvBaln |o--o{ bal_TB_ConsolFonteBaln : "NumResultadoConv"
+  bal_TB_BoletimPontoBaln |o--o{ bal_TB_ConsolFonteBaln : "NumBoletim, NumPontoMontr"
+  bal_TB_ConsolPontoBaln ||--o{ bal_TB_ConsolCritBaln : "NumConsolPonto"
+  bal_TB_CritAplicBaln ||--o{ bal_TB_ConsolCritBaln : "NumCritAplic"

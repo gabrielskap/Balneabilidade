@@ -1,0 +1,74 @@
+erDiagram
+  bal_TB_BoletimBaln {
+    bigint NumBoletim PK
+  }
+  bal_TB_CanalBaln {
+    tinyint NumCanal PK
+    varchar_50_ DesCanal
+  }
+  bal_TB_CheckAtivBaln {
+    int NumAtividade PK
+    varchar_200_ DesAtividade
+    smallint NumOrdem
+    bit FlgAntesPublic
+    varchar_50_ DesVersaoDefinicao
+  }
+  bal_TB_CheckDependBaln {
+    int NumAtividade PK
+    int NumAntecessora PK
+  }
+  bal_TB_CheckExecBaln {
+    bigint NumBoletim PK
+    int NumAtividade PK
+    bit FlgRealizada
+    datetime2_0_ DatVerificacao
+    varchar_1024_ DesEvidencia
+  }
+  bal_TB_CidadaoBaln {
+    int NumCidadao PK
+  }
+  bal_TB_EnvioCanalBaln {
+    varchar_30_ SitEnvio
+    datetime2_0_ DatTentativa
+    datetime2_0_ DatConfirmacao
+    varchar_1024_ DesEvidencia
+    varchar_2000_ DesFalha
+    int NumTentativa
+    bigint NumEnvio PK
+    bigint NumBoletim FK
+    tinyint NumCanal FK
+    uniqueidentifier CodIdempotencia
+  }
+  bal_TB_EnvioDestBaln {
+    bigint NumEntrega PK
+    bigint NumEnvio FK
+    int NumCidadao FK
+    int NumInstit FK
+    varchar_254_ DesEmailEnviado
+    varchar_30_ SitEntrega
+    datetime2_0_ DatConfirmacao
+    varchar_1024_ DesEvidencia
+  }
+  bal_TB_InstitBaln {
+    int NumInstit PK
+  }
+  bal_TB_PublicBaln {
+    datetime2_0_ DatProgramada
+    varchar_100_ CodUsuario
+    varchar_30_ SitPublicacao
+    bigint NumPublicacao PK
+    bigint NumBoletim FK
+    datetime2_0_ DatSolicitacao
+    datetime2_0_ DatConclusao
+    uniqueidentifier CodCorrelacao
+  }
+  bal_TB_BoletimBaln ||--o{ bal_TB_CheckExecBaln : "NumBoletim"
+  bal_TB_CheckAtivBaln ||--o{ bal_TB_CheckExecBaln : "NumAtividade"
+  bal_TB_CheckAtivBaln ||--o{ bal_TB_CheckDependBaln : "NumAtividade"
+  bal_TB_CheckAtivBaln ||--o{ bal_TB_CheckDependBaln : "NumAntecessora"
+  bal_TB_BoletimBaln ||--o{ bal_TB_PublicBaln : "NumBoletim"
+  bal_TB_BoletimBaln ||--o{ bal_TB_EnvioCanalBaln : "NumBoletim"
+  bal_TB_CanalBaln ||--o{ bal_TB_EnvioCanalBaln : "NumCanal"
+  bal_TB_EnvioCanalBaln ||--o{ bal_TB_EnvioDestBaln : "NumEnvio"
+  bal_TB_CidadaoBaln |o--o{ bal_TB_EnvioDestBaln : "NumCidadao"
+  bal_TB_InstitBaln |o--o{ bal_TB_EnvioDestBaln : "NumInstit"

@@ -1,0 +1,123 @@
+{
+  "data": "2026-12-02",
+  "status": "Verificações locais concluídas",
+  "verificacoes": [
+    {
+      "verificacao": "Cobertura de USs",
+      "resultado": "OK",
+      "detalhe": "94 USs, US_001 a US_094."
+    },
+    {
+      "verificacao": "Cobertura dos campos",
+      "resultado": "OK",
+      "detalhe": "587 registros de campos de tela; não equivalem a colunas distintas."
+    },
+    {
+      "verificacao": "Integridade estrutural",
+      "resultado": "OK",
+      "detalhe": "65 tabelas, 462 colunas, 92 FKs; tipos compatíveis, referências existentes e destinos únicos."
+    },
+    {
+      "verificacao": "Consistência do inventário de fontes",
+      "resultado": "OK",
+      "detalhe": "111 arquivos conferidos contra os hashes do inventário desta entrega."
+    },
+    {
+      "verificacao": "USs anteriores preservadas",
+      "resultado": "OK",
+      "detalhe": "94 DOCX idênticos byte a byte aos arquivos do pacote anterior USs_Balneabilidade_Atualizadas.zip."
+    },
+    {
+      "verificacao": "Sintaxe T-SQL",
+      "resultado": "OK",
+      "detalhe": "Três scripts analisados pelo Microsoft TSql170Parser; zero erros sintáticos. Sem execução em SQL Server."
+    },
+    {
+      "verificacao": "DDL e catálogo",
+      "resultado": "OK",
+      "detalhe": "Todas as 65 tabelas próprias constam no DDL, somente schema bal."
+    },
+    {
+      "verificacao": "Ausência de comandos destrutivos",
+      "resultado": "OK",
+      "detalhe": "A verificação não executa os scripts nem transforma esta proposta em migração homologada."
+    },
+    {
+      "verificacao": "Renderização e navegação",
+      "resultado": "OK",
+      "detalhe": "Seis páginas abertas no Edge; pesquisas por US_001 exercitadas no lógico, dicionário e rastreabilidade; sem erro JavaScript ou transbordamento da página."
+    },
+    {
+      "verificacao": "Diagramas SVG",
+      "resultado": "OK",
+      "detalhe": "21 diagramas renderizados: um conceitual, dez lógicos, nove físicos e um mapa externo. SVG permite ampliação sem perda."
+    },
+    {
+      "verificacao": "Cobertura nos diagramas",
+      "resultado": "OK",
+      "detalhe": "Todas as 65 tabelas aparecem nos conjuntos lógico e físico; referências externas ao recorte também são sinalizadas."
+    },
+    {
+      "verificacao": "Links internos",
+      "resultado": "OK",
+      "detalhe": "1130 referências locais e âncoras válidas; links externos não usados como prova de execução."
+    },
+    {
+      "verificacao": "Fontes e V1 preservadas",
+      "resultado": "OK",
+      "detalhe": "188 arquivos conferidos contra o estado anterior à revisão V2."
+    },
+    {
+      "verificacao": "Fronteira de persistência",
+      "resultado": "OK",
+      "detalhe": "65 estruturas próprias; oito referências externas não integram o DDL."
+    },
+    {
+      "verificacao": "SQL sem referências externas",
+      "resultado": "OK",
+      "detalhe": "Sem CREATE SCHEMA/TABLE ref/externo e sem FKs para essas referências."
+    },
+    {
+      "verificacao": "Separação das relações",
+      "resultado": "OK",
+      "detalhe": "92 FKs físicas; 34 relações externas sem DDL, incluindo um vínculo entre referências externas."
+    },
+    {
+      "verificacao": "Estruturas próprias preservadas",
+      "resultado": "OK",
+      "detalhe": "As 65 estruturas próprias mantêm colunas, tipos, nulabilidade e padrões da V1. Mudaram as referências externas e sua documentação."
+    },
+    {
+      "verificacao": "Serviços sem contratos inventados",
+      "resultado": "OK",
+      "detalhe": "Oito capacidades funcionais documentadas; quatro de InfoÁguas a desenvolver. Endpoints e protocolos permanecem não definidos; nenhuma implementação ou chamada de serviço realizada."
+    }
+  ],
+  "sintaxe_sql": [
+    {
+      "file": "01_Estrutura_Proposta.sql",
+      "parser": "TSql170Parser",
+      "batches": 1,
+      "errors": []
+    },
+    {
+      "file": "02_Projecoes_Propostas.sql",
+      "parser": "TSql170Parser",
+      "batches": 3,
+      "errors": []
+    },
+    {
+      "file": "03_Carga_Tipos_Coleta.sql",
+      "parser": "TSql170Parser",
+      "batches": 1,
+      "errors": []
+    }
+  ],
+  "limites": [
+    "Não houve conexão nem execução em SQL Server da CETESB.",
+    "Não houve testes de carga, concorrência, migração ou integração real.",
+    "A análise do protótipo considera os contratos de dados do código local, sem afirmar versão mais recente do UX.",
+    "As 18 decisões abertas dependem de validação CETESB.",
+    "Anexo03 de nomenclatura não localizado; arquivo nativo Enterprise Architect/ERWIN não incluído."
+  ]
+}
