@@ -26,6 +26,8 @@ builder.Services.AddScoped<Registry>();
 builder.Services.AddScoped<Parameters>();
 builder.Services.AddScoped<Communications>();
 builder.Services.AddScoped<SampleRecords>();
+builder.Services.AddScoped<AnnualSimulation>();
+builder.Services.AddScoped<AutoLabFile>();
 builder.Services.AddAntiforgery(o =>
 {
     o.HeaderName = "X-CSRF-Token";
@@ -154,7 +156,7 @@ api.MapSampleRecords(builder.Configuration);
 api.MapGet("/lotes", (int? page, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
     store.Read(s => Page(s.Batches.Where(b => user.HasClaim("func", "BAL_OPERAR") || b.CreatedBy == Actor(user))
         .OrderByDescending(b => b.CreatedAt).Select(b =>
-            new { b.Id, b.CreatedAt, b.CreatedBy, b.Status, Count = b.Samples.Length, b.Issues }), page), ct))
+            new { b.Id, b.CreatedAt, b.CreatedBy, b.Status, Count = b.AutoLabRows?.Length ?? b.Samples.Length, b.Issues }), page), ct))
     .RequireAuthorization("BAL_IMPORTAR");
 api.MapGet("/lotes/{id:guid}", (Guid id, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
     store.Read<IResult>(s =>
@@ -164,6 +166,8 @@ api.MapGet("/lotes/{id:guid}", (Guid id, IOfficeStore store, ClaimsPrincipal use
     }, ct)).RequireAuthorization("BAL_IMPORTAR");
 api.MapPost("/lotes", async (CsvUpload upload, Workflow flow, ClaimsPrincipal user, CancellationToken ct) =>
     BatchDetails(await flow.Import(upload.Csv, Actor(user), ct))).RequireAuthorization("BAL_IMPORTAR");
+api.MapPost("/lotes/autolab-arquivo", async (AutoLabInput[] input, AutoLabFile importer, ClaimsPrincipal user, CancellationToken ct) =>
+    BatchDetails(await importer.Stage(input, Actor(user), ct))).RequireAuthorization("BAL_OPERAR");
 api.MapPost("/lotes/{id:guid}/revisao", async (Guid id, Review input, Workflow flow, ClaimsPrincipal user, CancellationToken ct) =>
     BatchDetails(await flow.ReviewBatch(id, input.Approve, Actor(user), ct))).RequireAuthorization("BAL_OPERAR");
 api.MapPut("/ocorrencias", (Restriction input, Workflow flow, ClaimsPrincipal user, CancellationToken ct) =>
@@ -199,6 +203,8 @@ api.MapPut("/bandeiras/{code}", (string code, FlagReport input, Workflow flow, C
     flow.UpdateFlag(code, input.Installed, Actor(user), ct)).RequireAuthorization("BAL_SINALIZAR");
 api.MapGet("/consolidado/{year:int}", (int year, Workflow flow, CancellationToken ct) => flow.Annual(year, ct))
     .RequireAuthorization("BAL_OPERAR");
+api.MapGet("/consolidado/{year:int}/simulacao", (int year, AnnualSimulation simulation, CancellationToken ct) => simulation.Run(year, ct))
+    .RequireAuthorization("BAL_OPERAR");
 api.MapGet("/auditoria", (int? page, string? usuario, string? funcionalidade, string? acao, DateTimeOffset? de, DateTimeOffset? ate,
     IOfficeStore store, CancellationToken ct) =>
     store.Read(s => Page(s.Audits.Where(a => Contains(a.User, usuario) && Contains(a.Function ?? a.Action, funcionalidade) &&
@@ -217,7 +223,8 @@ static object PublicBulletin(Bulletin b) => new
 };
 static string Actor(ClaimsPrincipal user) => user.Identity?.Name ?? throw new InvalidOperationException();
 static bool Contains(string value, string? term) => string.IsNullOrWhiteSpace(term) || value.Contains(term.Trim(), StringComparison.OrdinalIgnoreCase);
-static object BatchDetails(Batch b) => new { b.Id, b.CreatedAt, b.CreatedBy, b.Status, b.Samples, b.Issues };
+static object BatchDetails(Batch b) => new { b.Id, b.CreatedAt, b.CreatedBy, b.Status,
+    Samples = b.AutoLabRows?.Select(row => row.Result.Sample).ToArray() ?? b.Samples, b.Issues, b.AutoLabRows, b.IssueDetails };
 static object Page<T>(IEnumerable<T> source, int? number)
 {
     const int size = 25;

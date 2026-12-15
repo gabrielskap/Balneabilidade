@@ -22,8 +22,12 @@ export type PublicPoint = Omit<Point, 'active' | 'public' | 'marine'> & {
 export type PublicBulletin = BulletinRef & { publishedAt: string; points: PublicPoint[]; ownPeriod?: BulletinPeriod }
 export type PortalData = { bulletin: PublicBulletin | null; history: BulletinRef[] }
 export type Batch = { id: string; createdAt: string; createdBy: string; count: number; issues: string[]; status: string }
-export type Reading = { id: string; collectedOn: string; indicator: string; value: number; qualifier: string; unit: string }
-export type BatchDetail = Omit<Batch, 'count'> & { samples: (Reading & { pointCode: string; laboratory: string })[] }
+export type Reading = { id: string; collectedOn: string; indicator: string; value: number; qualifier: string; unit: string; referenceSunday?: string }
+export type BatchDetail = Omit<Batch, 'count'> & {
+  samples: (Reading & { pointCode: string; laboratory: string })[]
+  autoLabRows?: { original: { externalId: string; value: number; unit: string; sign: string }; result: { sample: Reading }; conversionId?: string }[]
+  issueDetails?: { row: number; externalId?: string; stage: string; code: string; message: string }[]
+}
 export type BulletinSummary = BulletinRef & { status: string; municipalityId?: number }
 export type Checklist = { samplesChecked: boolean; classificationsChecked: boolean; readyForPortal: boolean }
 export type Bulletin = BulletinSummary & {

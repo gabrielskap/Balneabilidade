@@ -8,7 +8,8 @@ public record ResultEntry(string PointCode, DateTimeOffset CollectedAt, string S
     int? CollectionType, string? ServiceOrder, SampleFile[]? Files);
 public record LaboratoryResult(Guid Id, Guid SeriesId, Guid? Supersedes, string Origin, Sample Sample, DateTimeOffset CollectedAt,
     DateTimeOffset EnteredAt, string EnteredBy, string SampleCode, string ReportCode, Guid? LaboratoryId,
-    int? CollectionType, string? ServiceOrder, SampleFile[] Files, string? Reason);
+    int? CollectionType, string? ServiceOrder, SampleFile[] Files, string? Reason,
+    string? SourceId = null, DateOnly? ReferenceSunday = null);
 public record ResultCorrection(string Sign, decimal Value, string Reason);
 public record CollectionType(int Code, string Name);
 
@@ -16,6 +17,7 @@ public sealed class SampleRecords(IOfficeStore store)
 {
     public const string Partner = "CONVENIADO";
     public const string Manual = "MANUAL_CETESB";
+    public const string AutoLab = "AUTOLAB";
     public static readonly CollectionType[] CollectionTypes =
     [
         new(0, "Simples"), new(1, "Composta"), new(2, "Perfil"), new(3, "Feita pelo cliente"), new(4, "Inspeção/Vistoria")

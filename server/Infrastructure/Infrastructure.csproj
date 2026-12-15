@@ -5,4 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Application/Application.csproj" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
+    <EmbeddedResource Include="../../Modelagem_Balneabilidade_Proposta_v2/Modelagem_Balneabilidade_Proposta_v2/sql/01_Estrutura_Proposta.sql" LogicalName="Balneabilidade.Modelagem.sql" />
+  </ItemGroup>
 </Project>

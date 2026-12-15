@@ -2,7 +2,8 @@ using Balneabilidade.Domain;
 
 namespace Balneabilidade.Application;
 
-public record Batch(Guid Id, DateTimeOffset CreatedAt, string CreatedBy, Sample[] Samples, string[] Issues, string Status, string? SourceCsv);
+public record Batch(Guid Id, DateTimeOffset CreatedAt, string CreatedBy, Sample[] Samples, string[] Issues, string Status, string? SourceCsv,
+    AutoLabStage[]? AutoLabRows = null, ImportIssue[]? IssueDetails = null, AutoLabInput[]? AutoLabSource = null);
 public record BulletinPoint(Point Point, Classification Classification, Guid? InheritedFrom = null, string? SourceMark = null,
     Sample[]? FiveSamples = null, BulletinPeriod? CalculatedPeriod = null);
 public record ReviewChecklist(bool SamplesChecked, bool ClassificationsChecked, bool ReadyForPortal);

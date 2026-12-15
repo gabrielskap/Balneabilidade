@@ -199,7 +199,42 @@ const monthlyRow = monthlyCheck.points.find((p) => p.point.code === monthly.code
 assert.equal(monthlyRow.classification.status, 'IMPROPRIA')
 assert.equal(monthlyRow.fiveSamples.length, 2)
 assert.equal(monthlyRow.calculatedPeriod.start, date(-7))
+await cadastro('criterios/oms', { description: 'Faixa OMS de teste', indicator: 'ENTEROCOCOS', unit: 'UFC/100ML',
+  grade: 'Muito Boa', lowerSign: '>=', lowerBound: 20, upperSign: '<=', upperBound: 30, start: date(-60) })
+await cadastro('criterios/anual-semanal', { description: 'Faixa semanal de teste', category: 'Própria', grade: 'Boa',
+  lowerSign: '>=', lowerBound: 80, upperSign: '<=', upperBound: 100, start: date(-60) })
+await cadastro('criterios/anual-mensal', { description: 'Faixa mensal de teste', indicator: 'ENTEROCOCOS', unit: 'UFC/100ML',
+  sign: '>', limit: 100, grade: 'Regular', lowerSign: '>=', lowerBound: 50, upperSign: '<=', upperBound: 50, start: date(-60) })
+const simulation = await technician('/consolidado/' + sunday.slice(0, 4) + '/simulacao')
+assert.equal(simulation.find((item) => item.pointCode === first.code).who[0].matches, true)
+assert.equal(simulation.find((item) => item.pointCode === first.code).annual[0].matches, true)
+const evaluatedMonthly = simulation.find((item) => item.pointCode === monthly.code).annual[0]
+if (date(-5).slice(0, 4) === sunday.slice(0, 4)) {
+  assert.equal(evaluatedMonthly.metric, 50)
+  assert.equal(evaluatedMonthly.matches, true)
+}
+await cadastro('conversoes', { source: 'UNIDADE/ML', destination: 'UFC/100ML', factor: 100, active: true })
+const autoLabRow = { externalId: 'EXPORT-TESTE-001', infoAguasNumber: 50104, sampleCode: 'MEN-5', reportCode: 'LAUDO-MEN-5',
+  collectedAt: date(-5) + 'T10:00:00-03:00', enteredAt: date(-4) + 'T10:00:00-03:00', indicator: 'ENTEROCOCOS',
+  unit: 'UNIDADE/ML', sign: '=', value: 1.25, collectionType: 0, laboratory: 'Laboratório teste', referenceSunday: sunday }
+await laboratory('/lotes/autolab-arquivo', { method: 'POST', data: [autoLabRow], status: 403 })
+const unconverted = await technician('/lotes/autolab-arquivo', { method: 'POST', data: [{ ...autoLabRow, unit: 'DESCONHECIDA' }] })
+assert.equal(unconverted.issueDetails[0].stage, 'Conversão')
+await technician('/lotes/' + unconverted.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
+const incomplete = await technician('/lotes/autolab-arquivo', { method: 'POST', data: [{ ...autoLabRow, collectedAt: undefined }] })
+assert.equal(incomplete.issueDetails[0].code, 'AUTOLAB-DOMINIO')
+const offline = await technician('/lotes/autolab-arquivo', { method: 'POST', data: [autoLabRow] })
+const competing = await technician('/lotes/autolab-arquivo', { method: 'POST', data: [autoLabRow] })
+assert.equal(offline.autoLabRows[0].original.value, 1.25)
+assert.equal(offline.samples[0].value, 125)
+assert.equal(offline.samples[0].referenceSunday, sunday)
+assert.equal((await technician('/resultados/duplicidades')).length, 0)
+await technician('/lotes/' + offline.id + '/revisao', { method: 'POST', data: { approve: true } })
+await technician('/lotes/' + competing.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
+const comparison = (await technician('/resultados/duplicidades'))[0]
+assert.equal(comparison.results.length, 2)
+assert.equal(comparison.selected, comparison.results.find(r => r.origin === 'MANUAL_CETESB').id)
 assert.ok((await technician('/avisos?assunto=Importa%C3%A7%C3%A3o')).items.length > 0)
 await technician('/sessao/sair', { method: 'POST', status: 204 })
 await technician('/auditoria', { status: 401 })
-console.log('Fluxos verificados: cadastros, vigências, vínculos, permissões, inscrições, resultados, importação, avisos, auditoria e boletins semanal, emergencial e conveniado.')
+console.log('Fluxos verificados: cadastros, permissões, inscrições, carga AutoLab local, conversão, promoção, duplicidades, simulação anual e boletins.')

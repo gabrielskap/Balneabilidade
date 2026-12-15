@@ -85,6 +85,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             var ids = Approved(state).Select(s => s.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (batch.Samples.Any(s => ids.Contains(s.Id) || !state.Points.Any(p => p.Code == s.PointCode && p.Active)))
                 throw new WorkflowException("Há amostra já aprovada ou ponto desativado. Revise o lote.", 409);
+            if (batch.AutoLabRows is { } autoLabRows) AutoLabFile.Promote(state, autoLabRows);
         }
         var updated = batch with { Status = approve ? "APROVADO" : "REJEITADO" };
         state.Batches[index] = updated;

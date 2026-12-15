@@ -67,6 +67,11 @@ function Listing<T>({ list, columns, render, empty }: {
 
 const CSV_HEADER = 'amostra;ponto;data;indicador;resultado;unidade;laboratorio'
 const csvExample = CSV_HEADER + '\nLAB-001;ST-001;2026-12-09;ENTEROCOCOS;35;UFC/100ML;Laboratório de teste'
+const autoLabExample = JSON.stringify([{
+  externalId: 'EXEMPLO-001', infoAguasNumber: 12345, sampleCode: 'AM-001', reportCode: 'LAUDO-001',
+  collectedAt: '2026-12-09T09:15:00-03:00', enteredAt: '2026-12-10T10:00:00-03:00', laboratory: 'Laboratório de teste',
+  indicator: 'ENTEROCOCOS', unit: 'UFC/100ML', sign: '=', value: 35, collectionType: 0, referenceSunday: null,
+}], null, 2)
 
 function Imports({ session, revision, run }: PanelProps) {
   const list = usePage<Batch>('/lotes', revision)
@@ -107,6 +112,28 @@ function Imports({ session, revision, run }: PanelProps) {
         </div>
       </form>
     </Panel>
+    {canReview && <Panel title="Carga local de arquivo AutoLab">
+      <p>Use o formato JSON do modelo local. Carga, consistência e conversão são verificadas antes da aprovação do lote.</p>
+      <form className="operation-actions" onSubmit={(event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const file = new FormData(form).get('autolab')
+        void run(async () => {
+          if (!(file instanceof File) || file.size === 0 || file.size > 1_000_000) throw new Error('Envie um arquivo JSON de até 1 MB.')
+          let rows: unknown
+          try { rows = JSON.parse((await file.text()).replace(/^\uFEFF/, '')) }
+          catch { throw new Error('O arquivo não contém JSON válido.') }
+          if (!Array.isArray(rows)) throw new Error('Use uma lista de registros, como no modelo.')
+          setBatchDetail(await request<BatchDetail>('/lotes/autolab-arquivo', { method: 'POST', data: rows, csrf: session.csrfToken }))
+          form.reset()
+          list.setPage(1)
+        }, 'Arquivo processado. Confira as inconsistências e a situação antes de aprovar.')
+      }}>
+        <label>Arquivo JSON<input type="file" name="autolab" accept="application/json,.json" required /></label>
+        <button className="primary">Processar arquivo</button>
+        <a href={'data:application/json;charset=utf-8,' + encodeURIComponent(autoLabExample)} download="modelo-autolab-local.json">Baixar modelo JSON</a>
+      </form>
+    </Panel>}
     <Panel title="Lotes recebidos">
       <Listing list={list} columns={['Recebido em', 'Origem', 'Resultados', 'Situação', 'Revisão']} empty="Nenhum lote recebido."
         render={(batch) => <tr key={batch.id}>
@@ -125,6 +152,15 @@ function Imports({ session, revision, run }: PanelProps) {
         {canReview && batchDetail.status === 'PENDENTE' && <button type="button" className="primary" onClick={() => review(batchDetail.id, true)}>Aprovar lote</button>}
         {canReview && ['PENDENTE', 'INCONSISTENTE'].includes(batchDetail.status) && <button type="button" onClick={() => review(batchDetail.id, false)}>Rejeitar lote</button>}
       </div>
+      {!!batchDetail.issueDetails?.length && <ul>{batchDetail.issueDetails.map((issue) => <li key={issue.row}>
+        Registro {issue.row}{issue.externalId && ' · ' + issue.externalId} · {issue.stage} · {issue.message}
+      </li>)}</ul>}
+      {!!batchDetail.autoLabRows?.length && <details className="operation-details"><summary>Valores originais e padronizados</summary>
+        <ul>{batchDetail.autoLabRows.map(({ original, result: { sample } }) => <li key={original.externalId}>
+          {original.externalId} · {original.sign}{original.value} {original.unit} → {sample.qualifier}{sample.value} {sample.unit}
+          {sample.referenceSunday && ' · Domingo informado ' + dateLabel(sample.referenceSunday)}
+        </li>)}</ul>
+      </details>}
       {batchDetail.samples.length === 0 ? <p>Nenhum resultado válido neste lote.</p> : <div className="operation-table"><table>
         <thead><tr><th>Identificador</th><th>Ponto</th><th>Coleta</th><th>Indicador</th><th>Resultado</th><th>Laboratório</th></tr></thead>
         <tbody>{batchDetail.samples.map((sample) => <tr key={sample.id}><td>{sample.id}</td><td>{sample.pointCode}</td>
@@ -319,6 +355,7 @@ function Bulletins({ session, revision, run }: PanelProps) {
             {classification.evidence.length === 0 ? <p>Sem resultados aprovados para a janela.</p> :
               <ul>{classification.evidence.map((r) => <li key={r.id}>
                 {dateLabel(r.collectedOn)} · {r.indicator} · {r.qualifier}{r.value} {r.unit} · {r.id}
+                {r.referenceSunday && ' · Domingo informado ' + dateLabel(r.referenceSunday)}
               </li>)}</ul>}</details></td>
           <td>{point.registration?.frequency === 'MENSAL' &&
             <details><summary>Últimas cinco datas de coleta</summary>
@@ -362,10 +399,18 @@ function AnnualReport({ run }: PanelProps) {
   const currentYear = Number(today().slice(0, 4))
   const [year, setYear] = useState(currentYear)
   const [results, setResults] = useState<Annual[]>()
+  const [simulation, setSimulation] = useState<AnnualSimulation[]>()
   return <Panel title="Percentil 95 de enterococos">
     <form className="operation-actions" onSubmit={(e) => {
       e.preventDefault()
-      void run(async () => setResults(await request<Annual[]>('/consolidado/' + year)), '')
+      void run(async () => {
+        const [annual, preview] = await Promise.all([
+          request<Annual[]>('/consolidado/' + year),
+          request<AnnualSimulation[]>('/consolidado/' + year + '/simulacao'),
+        ])
+        setResults(annual)
+        setSimulation(preview)
+      }, '')
     }}>
       <label>Ano<input type="number" required min={1900} max={currentYear} value={year || ''} onChange={(e) => setYear(e.target.valueAsNumber)} /></label>
       <button className="primary">Consultar ano</button>
@@ -376,8 +421,28 @@ function AnnualReport({ run }: PanelProps) {
       <tbody>{results.map((row) => <tr key={row.pointCode}><td>{row.pointCode}</td><td>{row.sampleCount}</td>
         <td>{row.percentile95?.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) ?? '—'}</td><td>{row.grade ?? '—'}</td></tr>)}</tbody>
     </table></div> : <p>Nenhum ponto cadastrado.</p>)}
+    {simulation && <section className="operation-details">
+      <h3>Simulação técnica de critérios cadastrados</h3>
+      <p>Os resultados indicam quais regras vigentes correspondem aos dados. A simulação aguarda homologação e fica disponível para conferência interna.</p>
+      {simulation.some((point) => point.who.length || point.annual.length) ? <div className="operation-table"><table>
+        <thead><tr><th>Ponto</th><th>Tipo</th><th>Critério</th><th>Indicador calculado</th><th>Faixa</th></tr></thead>
+        <tbody>{simulation.flatMap((point) => [
+          ...point.who.map((rule) => ({ ...rule, kind: 'OMS' })),
+          ...point.annual.map((rule) => ({ ...rule, kind: point.frequency === 'MENSAL' ? 'Anual mensal' : 'Anual semanal' })),
+        ].map((rule) => <tr key={point.pointCode + rule.ruleId}><td>{point.pointCode}</td><td>{rule.kind}</td>
+          <td>{rule.description} · {rule.grade}</td>
+          <td>{rule.metric === null ? '—' : rule.metric.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) +
+            (rule.kind === 'OMS' ? ' ' + (rule.unit ?? '') : '%')}
+            {rule.numerator !== null && ' (' + rule.numerator + '/' + rule.denominator + ')'}</td>
+          <td>{rule.matches === null ? rule.note : rule.matches ? 'Corresponde' : 'Fora da faixa'}</td></tr>))}</tbody>
+      </table></div> : <p>Nenhum critério aplicável à data de referência.</p>}
+    </section>}
   </Panel>
 }
+
+type SimulatedRule = { ruleId: string; description: string; grade: string; unit: string | null; metric: number | null
+  numerator: number | null; denominator: number | null; matches: boolean | null; note: string | null }
+type AnnualSimulation = { pointCode: string; frequency: string; who: SimulatedRule[]; annual: SimulatedRule[] }
 
 function Audits({ revision }: PanelProps) {
   const [filters, setFilters] = useState<Record<string, string>>({})

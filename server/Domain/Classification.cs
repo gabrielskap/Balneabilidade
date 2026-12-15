@@ -9,7 +9,7 @@ public record CoordinateInput(string Kind, double? Latitude, double? Longitude, 
 public record PointMembership(Guid GroupId, DateOnly Start, string? Reason, DateOnly? End = null,
     Guid Id = default, int[]? CollectionDays = null);
 public record Sample(string Id, string PointCode, DateOnly CollectedOn, string Indicator, decimal Value,
-    string Qualifier, string Unit, string Laboratory);
+    string Qualifier, string Unit, string Laboratory, DateOnly? ReferenceSunday = null);
 public record Classification(string Status, string? Category, string Reason, Sample[] Evidence, string[]? Criteria = null);
 public record AnnualResult(string PointCode, int SampleCount, decimal? Percentile95, string? Grade);
 

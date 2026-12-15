@@ -38,13 +38,22 @@ internal static class SampleRoutes
             new { Code = "CSV-DOMINIO", Stage = "Consistência", Description = "Ponto, data, parâmetro, unidade ou resultado inválido",
                 Reprocess = "Corrigir registro", Note = "Conferir as referências e valores. O arquivo recebido permanece no lote." },
             new { Code = "CSV-DUPLICADO", Stage = "Consistência", Description = "Identificador de resultado duplicado",
-                Reprocess = "Conferir duplicidade", Note = "Conferir o resultado já aprovado e tratar a correção pela operação específica." }
+                Reprocess = "Conferir duplicidade", Note = "Conferir o resultado já aprovado e tratar a correção pela operação específica." },
+            new { Code = "AUTOLAB-UNIDADE", Stage = "Conversão", Description = "Inconsistência na conversão da unidade",
+                Reprocess = "Revisar regras de conversão", Note = "A unidade exige um único fator ativo com destino padrão." },
+            new { Code = "AUTOLAB-DOMINIO", Stage = "Consistência", Description = "Identificação ou valor incompatível",
+                Reprocess = "Corrigir arquivo", Note = "Conferir referências e campos do arquivo local." },
+            new { Code = "AUTOLAB-DUPLICADO", Stage = "Consistência", Description = "Identificador da origem duplicado",
+                Reprocess = "Conferir identificador", Note = "O mesmo registro externo só pode ser promovido uma vez." },
         });
         imports.MapGet("/inconsistencias", (IOfficeStore store, CancellationToken ct) => store.Read(s => s.Batches
-            .OrderByDescending(b => b.CreatedAt).SelectMany(b => b.Issues.Select((message, index) => new {
-                b.Id, b.CreatedAt, Number = index + 1, Stage = message.Contains("formato CSV") || message.Contains("colunas") ? "Carga" : "Consistência",
-                Reprocess = message.Contains("duplicado") ? "Conferir duplicidade" : "Corrigir e enviar novo lote",
-                Message = message })).ToArray(), ct));
+            .OrderByDescending(b => b.CreatedAt).SelectMany(b => b.IssueDetails is { } details
+                ? details.Select(issue => new { b.Id, b.CreatedAt, Number = issue.Row, issue.Stage,
+                    Reprocess = issue.Code, issue.Message })
+                : b.Issues.Select((message, index) => new { b.Id, b.CreatedAt, Number = index + 1,
+                    Stage = message.Contains("formato CSV") || message.Contains("colunas") ? "Carga" : "Consistência",
+                    Reprocess = message.Contains("duplicado") ? "Conferir duplicidade" : "Corrigir e enviar novo lote",
+                    Message = message })).ToArray(), ct));
     }
 
     private static Guid? LabId(IConfiguration configuration) =>
@@ -54,5 +63,5 @@ internal static class SampleRoutes
             LabId(configuration) is { } id && result.LaboratoryId == id;
     private static object View(LaboratoryResult row) => new { row.Id, row.SeriesId, row.Supersedes, row.Origin, row.Sample,
         row.CollectedAt, row.EnteredAt, row.SampleCode, row.ReportCode, row.ServiceOrder, row.CollectionType,
-        Files = row.Files.Select(f => f.Name).ToArray(), row.Reason };
+        Files = row.Files.Select(f => f.Name).ToArray(), row.Reason, row.SourceId, row.ReferenceSunday };
 }
