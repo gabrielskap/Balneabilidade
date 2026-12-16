@@ -5,7 +5,7 @@ namespace Balneabilidade.Application;
 public record ClassificationRule(Guid Id, string Kind, string Description, string? Indicator, string? Unit,
     string? Sign, decimal? Limit, decimal? Percent, bool? LastSample, string? Category, string? CategoryCode,
     string? Subcategory, string? SubcategoryCode, string? Grade, string? LowerSign, decimal? LowerBound,
-    string? UpperSign, decimal? UpperBound, DateOnly Start, DateOnly? End);
+    string? UpperSign, decimal? UpperBound, DateOnly Start, DateOnly? End, int Version = 1, Guid? Replaces = null);
 public record UnitConversion(Guid Id, string Source, string Destination, decimal Factor, string? Description, bool? Active);
 
 public sealed class Parameters(IOfficeStore store)
@@ -15,10 +15,11 @@ public sealed class Parameters(IOfficeStore store)
     public Task<ClassificationRule> Save(string kind, Guid? id, ClassificationRule input, string actor, CancellationToken token)
     {
         if (!RuleKinds.Contains(kind)) throw new WorkflowException("Tipo de critério não encontrado.", 404);
-        var rule = Normalize(kind, id, input);
+        var normalized = Normalize(kind, id, input);
         return store.Write(state =>
         {
             var previous = Registry.Existing(state.Rules.Where(r => r.Kind == kind), r => r.Id, id);
+            var rule = normalized with { Version = previous?.Version ?? 1, Replaces = previous?.Replaces };
             Registry.CheckDates(rule.Start, rule.End, previous?.Start);
             if (previous is not null && previous.Start <= Workflow.Today &&
                 rule with { Description = previous.Description, End = previous.End } != previous)
@@ -27,6 +28,29 @@ public sealed class Parameters(IOfficeStore store)
                 throw new WorkflowException("Já existe um registro para a mesma chave em uma vigência sobreposta.", 409);
             Registry.Write(state, state.Rules, previous, rule, actor, "Padrões e critérios · " + kind, rule.Id);
             return rule;
+        }, token);
+    }
+
+    public Task<ClassificationRule> Version(string kind, Guid id, ClassificationRule input, string actor, CancellationToken token)
+    {
+        if (!RuleKinds.Contains(kind)) throw new WorkflowException("Tipo de critério não encontrado.", 404);
+        var next = Normalize(kind, null, input);
+        Registry.CheckDates(next.Start, next.End, null);
+        return store.Write(state =>
+        {
+            var previous = state.Rules.SingleOrDefault(r => r.Kind == kind && r.Id == id)
+                ?? throw new WorkflowException("Critério de origem não encontrado.", 404);
+            if (Key(previous) != Key(next) || next.Start <= previous.Start || next.Start <= Workflow.Today ||
+                previous.End < next.Start.AddDays(-1) || state.Rules.Any(r => r.Replaces == id))
+                throw new WorkflowException("Preserve o tipo, parâmetro e classe da regra e indique uma vigência futura contígua.", 409);
+            if (state.Rules.Any(r => r.Id != id && Key(r) == Key(next) && Registry.Overlaps(next.Start, next.End, r.Start, r.End)))
+                throw new WorkflowException("Já existe um critério para a mesma chave nessa vigência.", 409);
+            var closed = previous with { End = next.Start.AddDays(-1) };
+            var version = next with { Version = previous.Version + 1, Replaces = previous.Id };
+            state.Rules[state.Rules.IndexOf(previous)] = closed;
+            state.Rules.Add(version);
+            OfficeAudit.Record(state, actor, "Versionar critério", previous.Id.ToString(), previous, new { closed, version });
+            return version;
         }, token);
     }
 

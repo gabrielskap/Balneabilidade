@@ -77,7 +77,7 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         var index = state.Batches.FindIndex(b => b.Id == id);
         if (index < 0) throw new WorkflowException("Lote não encontrado.", 404);
         var batch = state.Batches[index];
-        if (batch.Status is "APROVADO" or "REJEITADO" || (approve && batch.Status != "PENDENTE"))
+        if (batch.Status is not ("PENDENTE" or "INCONSISTENTE") || (approve && batch.Status != "PENDENTE"))
             throw new WorkflowException("O estado atual do lote impede a operação.", 409);
         if (approve)
         {
@@ -121,14 +121,14 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
                 throw new WorkflowException("A versão indicada não aceita reemissão.", 409);
             var source = draft ?? published;
             var type = source?.Type ?? request.Type ?? "SEMANAL";
-            if (type is not ("SEMANAL" or "EMERGENCIAL" or "CONVENIADO"))
+            if (type is not ("SEMANAL" or "EMERGENCIAL" or "CONVENIADO" or "INTENSIFICADO"))
                 throw new WorkflowException("Selecione um tipo de boletim operacional.");
             var municipality = source?.MunicipalityId ?? request.MunicipalityId;
             if (type == "CONVENIADO" && !towns.Any(t => t.Id == municipality && t.Active && t.Partner))
                 throw new WorkflowException("Selecione um município conveniado ativo.");
             if (type != "CONVENIADO") municipality = null;
-            var end = source?.End ?? request.End ?? (type == "EMERGENCIAL" ? Today : BulletinPreparation.LastSunday(Today));
-            if (end < new DateOnly(1900, 2, 5) || end > Today || source is null && type != "EMERGENCIAL" && end.DayOfWeek != DayOfWeek.Sunday)
+            var end = source?.End ?? request.End ?? (type is "EMERGENCIAL" or "INTENSIFICADO" ? Today : BulletinPreparation.LastSunday(Today));
+            if (end < new DateOnly(1900, 2, 5) || end > Today || source is null && type is ("SEMANAL" or "CONVENIADO") && end.DayOfWeek != DayOfWeek.Sunday)
                 throw new WorkflowException("Informe uma data de referência válida. Boletins semanais e conveniados usam domingo.");
             var versions = state.Bulletins.Where(b => b.End == end && b.Type == type && b.MunicipalityId == municipality).ToArray();
             if (versions.Any(b => b.Id != draft?.Id && (b.Status is "EM_REVISAO" or "APROVADO" or "EM_CORRECAO")) ||
@@ -141,12 +141,12 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             if (periods.OfType<BulletinPeriod>().Any(p => p.Start > p.End || p.Start < new DateOnly(1900, 1, 1) || p.End > end))
                 throw new WorkflowException("Os períodos de coleta devem terminar até a data de referência.");
             var rows = preparation.Calculate(state, type, municipality, end, own, partner, intensive);
-            var prefix = type switch { "EMERGENCIAL" => "EME", "CONVENIADO" => $"CON-{municipality}", _ => "SEM" };
+            var prefix = type switch { "EMERGENCIAL" => "EME", "CONVENIADO" => $"CON-{municipality}", "INTENSIFICADO" => "INT", _ => "SEM" };
             var bulletin = new Bulletin(Guid.NewGuid(), $"{prefix}-{end:yyyyMMdd}", end, versions.Length + 1,
                 "EM_REVISAO", DateTimeOffset.UtcNow, null, rows, published?.Id ?? draft?.Revises, source is null ? null : reason, null,
                 type, municipality, actor, source?.GenerationReason ?? (source is null ? reason : null), own, partner, intensive, draft?.Id);
             if (draft is not null)
-                state.Bulletins[state.Bulletins.IndexOf(draft)] = draft with { Status = "REEMITIDO" };
+                state.Bulletins[state.Bulletins.IndexOf(draft)] = draft with { Status = "REEMITIDO", Schedule = null };
             state.Bulletins.Add(bulletin);
             OfficeAudit.Record(state, actor, source is null ? "Gerar boletim" : "Reemitir boletim", bulletin.Code, source?.Id, new { bulletin.Id, bulletin.Revision, reason });
             foreach (var point in BulletinPreparation.Inspect(state, end))
@@ -162,9 +162,11 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
     }
 
     public Task<Bulletin> Transition(Guid id, string action, string actor, CancellationToken token, ReviewChecklist? checklist = null,
-        string? reviewNote = null) => store.Write(state =>
+        string? reviewNote = null, PublicationSchedule? scheduled = null) => store.Write(state =>
     {
         var previous = state.Bulletins.SingleOrDefault(b => b.Id == id) ?? throw new WorkflowException("Boletim não encontrado.", 404);
+        if (scheduled is not null && (previous.Schedule != scheduled || scheduled.At > DateTimeOffset.UtcNow))
+            throw new WorkflowException("A programação mudou.", 409);
         var status = (action, previous.Status) switch
         {
             ("aprovar", "EM_REVISAO") => "APROVADO",
@@ -173,10 +175,10 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             ("publicar", "APROVADO") => "PUBLICADO",
             _ => throw new WorkflowException("Transição de boletim não permitida.", 409)
         };
-        if ((status == "APROVADO" && !Complete(checklist)) || (status == "PUBLICADO" && !Complete(previous.Checklist)))
+        if (status == "APROVADO" && !Complete(checklist) || status == "PUBLICADO" && !CanPublish(previous))
             throw new WorkflowException("Conclua todos os itens do checklist técnico antes de prosseguir.", 409);
         var note = status == "EM_CORRECAO" ? Registry.Text(reviewNote, 500, "orientação de correção") : previous.ReviewNote;
-        var updated = previous with { Status = status, Checklist = checklist ?? previous.Checklist, ReviewNote = note };
+        var updated = previous with { Status = status, Checklist = checklist ?? previous.Checklist, ReviewNote = note, Schedule = null };
         if (status == "PUBLICADO")
         {
             var original = state.Bulletins.SingleOrDefault(b => b.Id == previous.Revises);
@@ -188,12 +190,13 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             }
             foreach (var row in previous.Points)
             {
-                var expected = row.Classification.Status switch { "PROPRIA" => "VERDE", "IMPROPRIA" => "VERMELHA", _ => null };
+                var expected = FlagOperations.Color(row.Classification.Status);
                 if (expected is null) continue;
                 var installed = state.Flags.LastOrDefault(f => f.PointCode == row.Point.Code && f.Installed != null)?.Installed;
                 state.Flags.Add(new(id, row.Point.Code, expected, installed, null));
             }
             updated = updated with { PublishedAt = DateTimeOffset.UtcNow };
+            Communications.Notice(state, "Boletim publicado", $"{updated.Code}, versão {updated.Revision}, disponível no portal.", updated.Code);
         }
         state.Bulletins[state.Bulletins.IndexOf(previous)] = updated;
         OfficeAudit.Record(state, actor, action + " boletim", id.ToString(), previous.Status,
@@ -201,15 +204,25 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         return updated;
     }, token);
 
-    public Task<Flag> UpdateFlag(string code, string installed, string actor, CancellationToken token) => store.Write(state =>
+    public static bool CanPublish(Bulletin bulletin) => bulletin.Status == "APROVADO" && Complete(bulletin.Checklist) &&
+        bulletin.Activities?.Any(a => a.Blocking && a.CompletedAt is null) != true;
+
+    public Task<Flag> UpdateFlag(string code, string installed, string actor, CancellationToken token,
+        Guid? bulletinId = null, string? mastStatus = null, string? observation = null, DateTimeOffset? executedAt = null) => store.Write(state =>
     {
         if (installed is not ("VERDE" or "VERMELHA" or "SEM_BANDEIRA"))
             throw new WorkflowException("Informe a bandeira instalada.");
         var current = Current(state);
+        if (bulletinId is not null && current?.Id != bulletinId)
+            throw new WorkflowException("O boletim vigente mudou. Reabra a consulta antes de registrar o retorno.", 409);
+        if (observation?.Length > 500 || executedAt > DateTimeOffset.UtcNow ||
+            mastStatus is not (null or "OK" or "MANUTENCAO" or "SEM_MASTRO"))
+            throw new WorkflowException("Confira a data de execução, a situação do mastro e a observação.");
         var index = state.Flags.FindIndex(f => f.BulletinId == current?.Id && f.PointCode == code);
         if (index < 0) throw new WorkflowException("Ponto sem sinalização no boletim vigente.", 404);
         var previous = state.Flags[index];
-        var updated = previous with { Installed = installed, UpdatedAt = DateTimeOffset.UtcNow };
+        var updated = previous with { Installed = installed, UpdatedAt = DateTimeOffset.UtcNow, ExecutedAt = executedAt,
+            MastStatus = mastStatus ?? previous.MastStatus, Observation = observation?.Trim() ?? previous.Observation };
         state.Flags[index] = updated;
         OfficeAudit.Record(state, actor, "Registrar bandeira em campo", code, previous, updated);
         return updated;

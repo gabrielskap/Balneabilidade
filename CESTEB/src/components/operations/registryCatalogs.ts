@@ -21,7 +21,7 @@ export function registryCatalogs(towns: Town[]): Catalog[] {
   const municipalityOptions = towns.map((town) => ({ value: town.id, label: town.name }))
   const townField: Field = { key: 'municipalityId', label: 'Município', kind: 'options', options: municipalityOptions, required: true }
   return [
-    { route: 'praias', name: 'Praias', fields: [
+    { route: 'praias', name: 'Praias', note: 'A sigla permanece fixa após a inclusão. A praia pode pertencer a mais de um município.', fields: [
       { key: 'name', label: 'Nome da praia', required: true, limit: 50 },
       { key: 'abbreviation', label: 'Sigla da praia', required: true, limit: 10, immutable: true },
       { key: 'lengthMeters', label: 'Extensão em metros', kind: 'number', step: '0.001', required: true },
@@ -29,22 +29,22 @@ export function registryCatalogs(towns: Town[]): Catalog[] {
     ] },
     { route: 'municipios', name: 'Municípios litorâneos', readOnly: true,
       note: 'Consulta da referência municipal. No ambiente de desenvolvimento, a carga padrão vem dos dados demonstrativos.',
-      fields: [{ key: 'name', label: 'Município' }, { key: 'abbreviation', label: 'Sigla litorânea' },
-        { key: 'partner', label: 'Conveniado', options: yesNo }, status, { key: 'ugrhiCode', label: 'Código UGRHI' }, { key: 'ugrhiName', label: 'UGRHI' }] },
-    { route: 'laboratorios', name: 'Laboratórios conveniados', fields: [
+      fields: [{ key: 'name', label: 'Município' }, { key: 'ugrhiName', label: 'Bacia (UGRHI)' }, { key: 'abbreviation', label: 'Sigla litorânea' },
+        { key: 'partner', label: 'Conveniado', options: yesNo }, status] },
+    { route: 'laboratorios', name: 'Laboratórios conveniados', note: 'Município, contatos, dias de coleta previstos no convênio e situação.', fields: [
       { key: 'name', label: 'Nome do laboratório', required: true, limit: 120 }, townField,
       { key: 'email', label: 'E-mail', kind: 'email', limit: 254 }, { key: 'phone', label: 'Telefone com DDD', kind: 'tel', limit: 30 },
       { key: 'collectionDays', label: 'Dias de coleta', kind: 'many', options: weekdays },
       { key: 'agreement', label: 'Detalhamento do convênio', kind: 'area', limit: 1000 }, status,
     ] },
-    { route: 'grupos', name: 'Grupos de pontos', lockStart: true, fields: [
+    { route: 'grupos', name: 'Grupos de pontos', note: 'Indicadores do grupo e período de vigência.', lockStart: true, fields: [
       { key: 'description', label: 'Descrição do grupo', required: true, limit: 50 },
       { key: 'publish', label: 'Apresenta no boletim', kind: 'options', options: yesNo, required: true },
       { key: 'sundayFromAutoLab', label: 'Gera data de domingo no AutoLab', kind: 'options', options: yesNo, required: true },
       { key: 'exclusive', label: 'Grupo exclusivo', kind: 'options', options: yesNo, required: true },
       { key: 'reason', label: 'Motivo da criação', kind: 'area', limit: 500 }, ...dates,
     ] },
-    { route: 'operadores', name: 'Operadores de bandeiras', fields: [
+    { route: 'operadores', name: 'Empresas operadoras de bandeiras', note: 'Somente uma empresa pode permanecer ativa por vez.', fields: [
       { key: 'name', label: 'Empresa operadora', required: true, limit: 120 },
       { key: 'emails', label: 'Endereços de e-mail', kind: 'emails' },
       { key: 'phone', label: 'Telefone 1 com DDD', kind: 'tel', limit: 30 },
@@ -81,7 +81,7 @@ export function criterionCatalogs(): Catalog[] {
     criteria('anual-mensal', 'Critério anual mensal', [...common, ...limit, ...bounds('Percentual'), annualGrade]),
     criteria('anual-semanal', 'Critério anual semanal', [text('category', 'Categoria do padrão legal'), text('subcategory', 'Subcategoria do padrão legal', false),
       ...bounds('Percentual'), annualGrade]),
-    { route: 'conversoes', name: 'Conversões de unidade', fields: [
+    { route: 'conversoes', name: 'Conversão de unidades', note: 'O fator e as unidades da conversão ficam bloqueados após o cadastro. A situação pode ser alterada.', fields: [
       { ...text('source', 'Unidade de origem'), immutable: true }, { ...text('destination', 'Unidade de destino'), immutable: true },
       { ...number('factor', 'Fator multiplicador'), immutable: true },
       { ...description, required: false, label: 'Descrição da conversão', immutable: true }, status,

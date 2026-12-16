@@ -12,6 +12,9 @@ builder.Services.AddSingleton<IOfficeStore>(_ => new FileOfficeStore(
 builder.Services.AddSingleton<Conama274>();
 builder.Services.AddSingleton<WhoPercentile95>();
 builder.Services.AddScoped<Workflow>();
+builder.Services.AddScoped<PublicationControl>();
+builder.Services.AddScoped<TechnicalReports>();
+builder.Services.AddHostedService<PublicationWorker>();
 builder.Services.AddScoped<BulletinPreparation>();
 builder.Services.AddSingleton(MunicipalReference.Load(builder.Configuration, development));
 builder.Services.AddScoped<Registry>();
@@ -39,6 +42,7 @@ api.MapSampleRecords(builder.Configuration);
 api.MapImport();
 api.MapBulletin();
 api.MapOperation();
+api.MapReports();
 
 app.Run();
 

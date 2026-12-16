@@ -14,9 +14,12 @@ internal static class SampleRoutes
             return store.Read(s =>
             {
                 var codes = location.MatchingCodes(s.Points);
+                var duplicates = user.HasClaim("func", "BAL_OPERAR")
+                    ? SampleRecords.Comparisons(s).Where(SampleRecords.HasDistinctResults).SelectMany(g => g).Select(r => r.Id).ToHashSet()
+                    : [];
                 return page.Read(SampleRecords.Current(s).Where(r => CanRead(r, user, configuration) &&
                     Matches(r, location, period, codes) && EndpointSupport.Contains(r.Origin, origem))
-                    .OrderByDescending(r => r.EnteredAt).ThenBy(r => r.Id).Select(View));
+                    .OrderByDescending(r => r.EnteredAt).ThenBy(r => r.Id).Select(r => View(r) with { Divergent = duplicates.Contains(r.Id) }));
             }, ct);
         });
         results.MapGet("/tipos-coleta", ([AsParameters] PageQuery page, string? busca) => page.Read(SampleRecords.CollectionTypes
@@ -73,5 +76,5 @@ internal static class SampleRoutes
     private sealed record DuplicateView(DuplicateKey Key, SampleView[] Results, Guid? Selected);
     private sealed record SampleView(Guid Id, Guid SeriesId, Guid? Supersedes, string Origin, Sample Sample,
         DateTimeOffset CollectedAt, DateTimeOffset EnteredAt, string SampleCode, string ReportCode, string? ServiceOrder, int? CollectionType,
-        string[] Files, string? Reason, string? SourceId, DateOnly? ReferenceSunday);
+        string[] Files, string? Reason, string? SourceId, DateOnly? ReferenceSunday, bool Divergent = false);
 }

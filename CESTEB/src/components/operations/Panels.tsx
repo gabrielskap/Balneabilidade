@@ -3,19 +3,24 @@ import type { Session } from '../../api/balneabilidade'
 import type { usePage } from './useRows'
 
 export type Run = (action: () => Promise<unknown>, success: string) => Promise<void>
-export type PanelProps = { session: Session; revision: number; run: Run }
+export type PanelProps = {
+  session: Session; revision: number; run: Run; openPoints?: () => void
+  openView?: (id: string, bulletinId?: string) => void; bulletinId?: string; startBulletin?: boolean
+}
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <section className="operation-panel"><h2>{title}</h2>{children}</section>
 }
 
-export function Listing<T>({ list, columns, render, empty }: {
-  list: ReturnType<typeof usePage<T>>; columns: string[]; render: (item: T) => ReactNode; empty: string
+export function Listing<T>({ list, columns, render, empty, cards }: {
+  list: ReturnType<typeof usePage<T>>; columns: string[]; render: (item: T) => ReactNode; empty: string; cards?: (item: T) => ReactNode
 }) {
   if (list.error) return <p role="alert" className="operation-error">{list.error}</p>
   if (!list.data) return <p role="status">Carregando…</p>
   return <>
-    {list.data.items.length > 0 ? <div className="operation-table"><table>
+    {list.data.items.length > 0 ? cards ? <ul className="workspace-cards">
+      {list.data.items.map(cards)}
+    </ul> : <div className="operation-table"><table>
       <thead><tr>{columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
       <tbody>{list.data.items.map(render)}</tbody>
     </table></div> : <p>{empty}</p>}

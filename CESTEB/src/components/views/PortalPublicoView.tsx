@@ -97,7 +97,7 @@ function DemoSubscription() {
   return (
     <section
       aria-labelledby="inscricao-titulo"
-      className="2xl:col-span-4 bg-gov-pure-0 border border-gov-border shadow-gov-sm grid grid-cols-1 lg:grid-cols-3 2xl:grid-cols-1 2xl:content-start"
+      className="bg-gov-pure-0 border border-gov-border shadow-gov-sm grid grid-cols-1 lg:grid-cols-3 2xl:grid-cols-1 2xl:content-start"
     >
       <div className="px-6 lg:px-8 py-5 border-b lg:border-b-0 lg:border-r 2xl:border-r-0 2xl:border-b border-gov-border flex flex-col gap-3">
         <div className="flex flex-row items-center gap-3">

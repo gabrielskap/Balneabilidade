@@ -3,7 +3,10 @@ import { dateLabel, request, timeLabel, type Batch, type BatchDetail } from '../
 import { Listing, Panel, type PanelProps } from './Panels'
 import QueryFilters from './QueryFilters'
 import { monitoringFilters } from './queryFields'
-import { useFilteredPage } from './useRows'
+import { useFilteredPage, usePage } from './useRows'
+import { CatalogPanel } from './Registry'
+import { criterionCatalogs } from './registryCatalogs'
+import { WorkspaceBadge, WorkspaceHeading, WorkspaceNotice, WorkspacePanelTitle, WorkspaceTabs } from './Workspace'
 
 const CSV_HEADER = 'amostra;ponto;data;indicador;resultado;unidade;laboratorio'
 const csvExample = CSV_HEADER + '\nLAB-001;ST-001;2026-12-09;ENTEROCOCOS;35;UFC/100ML;Laboratório de teste'
@@ -13,11 +16,53 @@ const autoLabExample = JSON.stringify([{
   indicator: 'ENTEROCOCOS', unit: 'UFC/100ML', sign: '=', value: 35, collectionType: 0, referenceSunday: null,
 }], null, 2)
 
-export function Imports({ session, revision, run }: PanelProps) {
+const tabs = [['lotes', 'Lotes e execuções'], ['pendencias', 'Registros com pendência'], ['conversoes', 'Conversão de unidades'],
+  ['catalogos', 'Catálogos técnicos (consulta)']] as const
+type Tab = (typeof tabs)[number][0]
+const conversionCatalog = criterionCatalogs().find((item) => item.route === 'conversoes')!
+const batchState: Record<string, [string, string, 'green' | 'amber' | 'red' | 'neutral']> = {
+  APROVADO: ['Promoção', 'Concluído', 'green'], PENDENTE: ['Consistência', 'Aguardando revisão', 'amber'],
+  INCONSISTENTE: ['Consistência', 'Com inconsistências', 'red'], REJEITADO: ['Revisão', 'Rejeitado', 'neutral'],
+  REPROCESSADO: ['Consistência', 'Reprocessado', 'neutral'],
+}
+const batchCode = (id: string) => id.slice(0, 8).toUpperCase()
+
+export function ImportWorkspace({ initial = 'lotes', ...props }: PanelProps & { initial?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initial)
+  const [showUpload, setShowUpload] = useState(false)
+  const [detail, setDetail] = useState<BatchDetail>()
+  const canReview = props.session.permissions.includes('BAL_OPERAR')
+  const canImport = props.session.permissions.includes('BAL_IMPORTAR')
+  const available = tabs.filter(([id]) => id === 'lotes' ? canImport : canReview)
+  function change(value: Tab) { setTab(value); setShowUpload(false); setDetail(undefined) }
+  function retry(id: string) {
+    void props.run(async () => {
+      const next = await request<BatchDetail>('/lotes/' + id + '/reprocessamento', { method: 'POST', csrf: props.session.csrfToken })
+      setDetail(next)
+      if (canImport) setTab('lotes')
+    }, 'Tentativa registrada. Confira a situação do novo lote.')
+  }
+  return <>
+    <WorkspaceHeading label="Recebimento, consistência e conversão" title="AutoLab e Migração"
+      description="Lotes de importação, pendências de consistência, conversões de unidade e catálogos técnicos.">
+      {canImport && <button className="workspace-action primary" type="button" aria-expanded={showUpload} onClick={() => {
+        setTab('lotes'); setShowUpload(!showUpload)
+      }}><i className="fas fa-sync-alt" aria-hidden="true" /> Carregar resultados</button>}
+    </WorkspaceHeading>
+    {available.length > 1 && <WorkspaceTabs label="AutoLab e Migração" selected={tab} items={available} onChange={change} />}
+    {tab === 'lotes' && canImport && <Imports {...props} showUpload={showUpload} batchDetail={detail} setBatchDetail={setDetail} retry={retry} />}
+    {tab === 'pendencias' && canReview && <ImportIssues revision={props.revision} retry={retry} openConversion={() => change('conversoes')} openPoints={props.openPoints} />}
+    {tab === 'conversoes' && canReview && <CatalogPanel catalog={conversionCatalog} session={props.session} createLabel="Nova conversão" />}
+    {tab === 'catalogos' && canReview && <ImportCatalogs />}
+  </>
+}
+
+function Imports({ session, revision, run, showUpload, batchDetail, setBatchDetail, retry }: PanelProps & {
+  showUpload: boolean; batchDetail?: BatchDetail; setBatchDetail: (value: BatchDetail) => void; retry: (id: string) => void
+}) {
   const { list, applyFilters } = useFilteredPage<Batch>('/lotes', revision)
   const [csv, setCsv] = useState('')
   const [fileError, setFileError] = useState('')
-  const [batchDetail, setBatchDetail] = useState<BatchDetail>()
   const canReview = session.permissions.includes('BAL_OPERAR')
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -28,7 +73,7 @@ export function Imports({ session, revision, run }: PanelProps) {
     }, 'Lote recebido. Verifique a situação e as inconsistências na lista.')
   }
   return <>
-    <Panel title="Enviar resultados para validação">
+    {showUpload && <Panel title="Enviar resultados para validação">
       <p>Use CSV separado por ponto e vírgula, com datas no formato AAAA-MM-DD. O lote precisa de aprovação técnica para entrar no cálculo.</p>
       <form onSubmit={submit} className="operation-stack">
         <label>Arquivo CSV<input type="file" accept=".csv,text/csv" onChange={async (event) => {
@@ -51,8 +96,8 @@ export function Imports({ session, revision, run }: PanelProps) {
           <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csvExample)} download="modelo-resultados.csv">Baixar modelo</a>
         </div>
       </form>
-    </Panel>
-    {canReview && <Panel title="Carga local de arquivo AutoLab">
+    </Panel>}
+    {showUpload && canReview && <Panel title="Carga local de arquivo AutoLab">
       <p>Use o formato JSON do modelo local. Carga, consistência e conversão são verificadas antes da aprovação do lote.</p>
       <form className="operation-actions" onSubmit={(event) => {
         event.preventDefault()
@@ -74,19 +119,29 @@ export function Imports({ session, revision, run }: PanelProps) {
         <a href={'data:application/json;charset=utf-8,' + encodeURIComponent(autoLabExample)} download="modelo-autolab-local.json">Baixar modelo JSON</a>
       </form>
     </Panel>}
-    <Panel title="Lotes recebidos">
+    <section className="operation-panel" aria-label="Lotes e execuções">
+      <WorkspaceNotice title="Rotina noturna e carga sob demanda">
+        As cargas dependem da integração com o AutoLab. Neste ambiente, envie arquivos locais e revise os registros antes da promoção.
+      </WorkspaceNotice>
+      <details className="workspace-filters"><summary>Filtros de lotes</summary>
       <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
-      <Listing list={list} columns={['Recebido em', 'Origem', 'Resultados', 'Situação', 'Revisão']} empty="Nenhum lote recebido."
-        render={(batch) => <tr key={batch.id}>
-          <td>{timeLabel(batch.createdAt)}</td><td>{batch.createdBy}</td><td>{batch.count}</td>
-          <td>{batch.status}{batch.issues.length > 0 && <details><summary>{batch.issues.length} inconsistência(s)</summary>
-            <ul>{batch.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul></details>}</td>
+      </details>
+      <Listing list={list} columns={['Lote / Tipo', 'Data/hora', 'Etapa', 'Recebidos / Promovidos / Incons.', 'Situação', 'Ações']} empty="Nenhum lote recebido."
+        render={(batch) => {
+          const [stage, label, tone] = batchState[batch.status] ?? ['—', batch.status, 'neutral']
+          return <tr key={batch.id}>
+          <td><strong>{batchCode(batch.id)}</strong><small>{batch.origin === 'AUTOLAB' ? 'AutoLab · arquivo local' : 'Importação CSV'} · {batch.createdBy}</small></td>
+          <td>{timeLabel(batch.createdAt)}</td><td><strong>{stage}</strong></td>
+          <td>{batch.received} rec. / {batch.promoted} prom. / {batch.issues.length} inc.</td>
+          <td><WorkspaceBadge tone={tone}>{label}</WorkspaceBadge></td>
           <td><div className="operation-actions">
-            <button type="button" onClick={() => void run(async () => {
+            <button type="button" className="workspace-link" onClick={() => void run(async () => {
               setBatchDetail(await request<BatchDetail>('/lotes/' + batch.id))
-            }, '')}>Conferir</button>
-          </div></td></tr>} />
-    </Panel>
+            }, '')}>Detalhar</button>
+            {canReview && batch.canRetry && <button type="button" className="workspace-link" onClick={() => retry(batch.id)}>Reprocessar</button>}
+          </div></td></tr>
+        }} />
+    </section>
     {batchDetail && <Panel title={'Resultados do lote de ' + timeLabel(batchDetail.createdAt)}>
       <div className="operation-actions">
         <strong>{batchDetail.status}</strong>
@@ -116,4 +171,55 @@ export function Imports({ session, revision, run }: PanelProps) {
       setBatchDetail(result)
     }, approve ? 'Lote aprovado.' : 'Lote rejeitado.')
   }
+}
+
+type Issue = { id: string; number: number; stage: string; reprocess: string; message: string; externalId?: string
+  infoAguasNumber?: number; value?: number; unit?: string; sign?: string; canRetry: boolean }
+type IssueType = { code: string; stage: string; reprocess: string; description: string; note: string }
+type CollectionType = { code: number; name: string }
+
+function ImportIssues({ revision, retry, openConversion, openPoints }: {
+  revision: number; retry: (id: string) => void; openConversion: () => void; openPoints?: () => void
+}) {
+  const { list, applyFilters } = useFilteredPage<Issue>('/importacao/inconsistencias?abertas=true', revision)
+  return <section className="operation-panel" aria-label="Registros com pendência">
+    <WorkspaceNotice title="Pendências vinculadas ao lote" warning>
+      Corrija a causa antes de reprocessar. O arquivo original e o histórico da tentativa são preservados.
+    </WorkspaceNotice>
+    <details className="workspace-filters"><summary>Filtros de pendências</summary>
+      <QueryFilters fields={[...monitoringFilters, { name: 'etapa', label: 'Etapa' }, { name: 'busca', label: 'Buscar causa' }]} onApply={applyFilters} />
+    </details>
+    <Listing list={list} empty="Nenhum registro com pendência." columns={['Lote / Registro', 'Etapa / Tipo de pendência', 'Ponto / Valor original', 'Causa', 'Destino de correção']}
+      render={(item) => <tr key={item.id + '-' + item.number}>
+        <td><strong>{batchCode(item.id)}</strong><small>{item.externalId ?? 'Registro ' + item.number}</small></td>
+        <td><WorkspaceBadge tone="red">{item.stage} · {item.reprocess}</WorkspaceBadge></td>
+        <td>{item.infoAguasNumber ? 'InfoÁguas ' + item.infoAguasNumber : '—'}{item.value != null && <small>{item.sign}{item.value} {item.unit}</small>}</td>
+        <td>{item.message}</td><td><div className="operation-actions">
+          {item.stage === 'Conversão' && <button className="workspace-action" type="button" onClick={openConversion}>Abrir conversões</button>}
+          {item.reprocess === 'AUTOLAB-PONTO' && openPoints && <button className="workspace-action" type="button" onClick={openPoints}>Abrir pontos</button>}
+          {item.canRetry && <button className="workspace-action primary" type="button" onClick={() => retry(item.id)}>Reprocessar {batchCode(item.id)}</button>}
+          {!item.canRetry && <span className="workspace-muted">Corrija o arquivo e envie novo lote.</span>}
+        </div></td>
+      </tr>} />
+  </section>
+}
+
+function ImportCatalogs() {
+  const catalog = usePage<IssueType>('/importacao/catalogo')
+  const types = usePage<CollectionType>('/importacao/tipos-coleta')
+  return <div className="workspace-split">
+    <section className="operation-panel">
+      <WorkspacePanelTitle title="Catálogo de inconsistências" subtitle="Consulta dos códigos e orientações de reprocessamento." />
+      <Listing list={catalog} columns={[]} render={() => null} empty="Nenhuma inconsistência catalogada."
+        cards={(item) => <li key={item.code} className="workspace-card">
+          <WorkspaceBadge tone="blue">Etapa · {item.stage}</WorkspaceBadge>
+          <h3>{item.description}</h3><p>{item.note}</p><p><strong>Como resolver</strong> {item.reprocess}</p>
+        </li>} />
+    </section>
+    <section className="operation-panel">
+      <WorkspacePanelTitle title="Tipos de coleta do AutoLab" subtitle="Consulta dos códigos usados na importação." />
+      <Listing list={types} columns={['Código', 'Descrição', 'Origem']} empty="Nenhum tipo de coleta."
+        render={(item) => <tr key={item.code}><td>{item.code}</td><td>{item.name}</td><td>AutoLab</td></tr>} />
+    </section>
+  </div>
 }

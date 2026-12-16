@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { dateLabel, request, today, type Point, type Session } from '../../api/balneabilidade'
+import { useDeferredValue, useMemo, useState, type FormEvent } from 'react'
+import { dateLabel, queryRoute, request, today, type Point, type PortalData, type Session } from '../../api/balneabilidade'
+import CoastalMap, { type MapBeachPoint } from '../map/CoastalMap'
+import { MembershipEditor } from './BeachGroups'
 import { FieldInput } from './FieldInput'
-import { Listing } from './Panels'
-import QueryFilters from './QueryFilters'
-import { locationFields } from './queryFields'
+import { Pagination } from './Panels'
 import { catalogBase, confirmDiscard, statusOptions, weekdays, type Option, type Town, type Value } from './registryCatalogs'
-import { useFilteredPage, useOptions } from './useRows'
+import { useOptions, usePage, useRows } from './useRows'
+import { WorkspaceBadge, WorkspaceHeading } from './Workspace'
 
 type BeachRef = { id: string; name: string; municipalityIds: number[]; active: boolean }
 type GroupRef = { id: string; description: string; start: string; end?: string; exclusive: boolean }
@@ -30,7 +31,24 @@ export function MonitoringPoints({ session }: { session: Session }) {
   const [version, setVersion] = useState(0)
   const [message, setMessage] = useState({ error: '', success: '' })
   const [busy, setBusy] = useState(false)
-  const { list, applyFilters } = useFilteredPage<Point>('/pontos', version)
+  const [classification, setClassification] = useState('')
+  const [search, setSearch] = useState('')
+  const searchTerm = useDeferredValue(search)
+  const [selectedCode, setSelectedCode] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const list = usePage<Point>(queryRoute('/pontos', {
+    ...(classification && { classificacao: classification }), ...(searchTerm.trim() && { busca: searchTerm.trim() }),
+  }), version)
+  const published = useRows<PortalData>('/publico/boletim', version)
+  const publishedPoints = useMemo(() => new Map(published.rows?.bulletin?.points.map((point) => [point.code, point])), [published.rows])
+  const selected = list.data?.items.find((point) => point.code === selectedCode) ?? list.data?.items[0]
+  const status = (code: string) => publishedPoints.get(code)?.status ?? 'INDETERMINADA'
+  const mapPoints: MapBeachPoint[] = (list.data?.items ?? [])
+    .filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude) && (point.latitude !== 0 || point.longitude !== 0))
+    .map((point) => ({ id: point.code, code: point.code, name: point.beach, municipality: point.municipality,
+      latitude: point.latitude, longitude: point.longitude, status: status(point.code).toLowerCase(),
+      flagColor: status(point.code) === 'PROPRIA' ? 'verde' : status(point.code) === 'IMPROPRIA' ? 'vermelha' : 'cinza',
+      result: publishedPoints.get(point.code)?.category ?? 'Sem classificação publicada', resultLabel: 'Classificação publicada' }))
   const town = towns.rows?.find((t) => t.id === form.municipalityId)
   const legacy = !!editing && editing !== 'new' && !editing.registration
   const isNew = editing === 'new'
@@ -57,7 +75,7 @@ export function MonitoringPoints({ session }: { session: Session }) {
     try {
       const point = await request<Point>(editing === 'new' ? '/pontos' : '/pontos/' + encodeURIComponent(editing.code),
         { method: editing === 'new' ? 'POST' : 'PUT', data, csrf: session.csrfToken })
-      open(point); setVersion((value) => value + 1); list.setPage(1)
+      setEditing(undefined); setSelectedCode(point.code); setVersion((value) => value + 1); list.setPage(1)
       setMessage({ error: '', success: 'Ponto ' + point.code + (isNew ? ' cadastrado.' : ' alterado.') })
     } catch (error) { setMessage({ error: (error as Error).message, success: '' }) }
     finally { setBusy(false) }
@@ -71,6 +89,10 @@ export function MonitoringPoints({ session }: { session: Session }) {
     <FieldInput field={{ key, label, kind: 'number', step, required: true }} value={form[key]}
       onChange={(value) => update(key, value as number | null)} disabled={locked} />
   return <div className="operation-stack">
+    <WorkspaceHeading label="Rede de amostragem · Cadastro geoespacial" title="Pontos e Mapas de Balneabilidade"
+      description="Visualização geoespacial, classificação publicada e gestão cadastral das estações.">
+      <button className="workspace-action primary" type="button" disabled={!!editing} onClick={() => open('new')}><i className="fas fa-plus" aria-hidden="true" /> Novo / complementar ponto</button>
+    </WorkspaceHeading>
     {message.error && <p role="alert" className="operation-error">{message.error}</p>}
     {message.success && <p role="status" className="operation-success">{message.success}</p>}
     {editing && <section className="operation-panel">
@@ -126,47 +148,86 @@ export function MonitoringPoints({ session }: { session: Session }) {
       {!isNew && !legacy && <Memberships key={editing.code} point={editing} groups={groups.rows ?? []} session={session}
         onUpdate={(point) => { setEditing(point); setVersion((v) => v + 1) }} />}
     </section>}
-    <section className="operation-panel"><h2>Pontos cadastrados</h2>
-      <div className="operation-actions"><button className="primary" disabled={!!editing} onClick={() => open('new')}>Novo</button>
+    {[towns.error, beaches.error, groups.error, published.error].filter(Boolean).map((error, index) => <p key={index} className="operation-error" role="alert">{error}</p>)}
+    <div className={'workspace-point-layout' + (expanded ? ' expanded' : '')}>
+      <div className="operation-stack">
+        <section className="operation-panel">
+          <input type="search" aria-label="Buscar município, praia ou código" placeholder="Buscar município, praia ou código…" value={search}
+            onChange={(event) => { setSearch(event.target.value); list.setPage(1) }} />
+          <div className="operation-actions workspace-point-filters" aria-label="Filtrar pontos pela classificação publicada">
+            {([['', 'Todos'], ['PROPRIA', 'Própria'], ['IMPROPRIA', 'Imprópria'], ['INDETERMINADA', 'Sem classificação']] as const).map(([code, name]) =>
+              <button key={name} type="button" aria-pressed={classification === code} className={classification === code ? 'primary' : undefined}
+                onClick={() => { setClassification(code); list.setPage(1) }}>{name}</button>)}
+          </div>
+          {list.data && <small className="workspace-muted" role="status">{list.data.items.length} ponto(s) nesta página</small>}
+        </section>
+        {list.error ? <p role="alert" className="operation-error">{list.error}</p>
+          : !list.data ? <p role="status">Carregando pontos…</p> : list.data.items.length === 0 ? <p>Nenhum ponto encontrado.</p> :
+            <ul className="workspace-point-list">{list.data.items.map((point) =>
+              <li key={point.code} className="workspace-card" data-selected={selected?.code === point.code}>
+                <div className="workspace-heading-row">
+                  <button type="button" className="workspace-link" aria-pressed={selected?.code === point.code}
+                    onClick={() => setSelectedCode(point.code)}>{point.municipality} · {point.beach}</button>
+                  <PointStatus value={status(point.code)} />
+                </div>
+                <small>{point.code} · {point.active ? 'Ativo' : 'Inativo'}</small>
+                <div className="workspace-heading-row workspace-point-meta">
+                  <small>{publishedPoints.get(point.code)?.category ?? 'Sem categoria publicada'}</small>
+                  <button type="button" className="workspace-link" disabled={!!editing}
+                    onClick={() => open(point)} aria-label={'Editar ' + point.code}>Editar</button>
+                </div>
+              </li>)}</ul>}
+        {list.data && <Pagination page={list.page} hasNext={list.data.hasNext} setPage={list.setPage} />}
       </div>
-      <QueryFilters fields={[{ name: 'busca', label: 'Buscar ponto', type: 'search' }, ...locationFields]} onApply={applyFilters} />
-      {[towns.error, beaches.error, groups.error].filter(Boolean).map((error, index) => <p key={index} className="operation-error" role="alert">{error}</p>)}
-      <Listing list={list} columns={['Código', 'InfoÁguas', 'Praia', 'Município', 'Situação', 'Ações']} empty="Nenhum ponto encontrado."
-        render={(point) => <tr key={point.code}><td>{point.code}</td><td>{point.registration?.infoAguasNumber ?? '—'}</td>
-          <td>{beaches.rows?.find((b) => b.id === point.registration?.beachId)?.name ?? point.beach}</td><td>{point.municipality}</td>
-          <td>{point.active ? 'Ativo' : 'Inativo'}</td><td><button disabled={!!editing} onClick={() => open(point)}>Alterar {point.code}</button></td></tr>} />
-    </section>
+      <div className="operation-stack">
+        <div className="workspace-map">
+          <div className="workspace-map-tools"><span>Satélite Esri · SIRGAS 2000</span><button type="button" onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Reduzir mapa' : 'Ampliar mapa'}</button></div>
+          <CoastalMap points={mapPoints} selectedPointId={selected?.code ?? null} onSelectPoint={setSelectedCode}
+            mapLayer="balneabilidade" isExpanded={expanded} showReferenceBeachCounts={false} />
+          <div className="workspace-map-legend"><PointStatus value="PROPRIA" /><PointStatus value="IMPROPRIA" /><PointStatus value="INDETERMINADA" /></div>
+        </div>
+        {selected && <section className="operation-panel">
+          <div className="workspace-heading-row">
+            <div><WorkspaceBadge tone="blue">{selected.code}</WorkspaceBadge> <PointStatus value={status(selected.code)} />
+              <h2>{selected.municipality} · {selected.beach}</h2></div>
+            <button className="workspace-action" type="button" disabled={!!editing} onClick={() => open(selected)}>Editar cadastro</button>
+          </div>
+          <p>{selected.registration?.reference}{selected.registration?.registeredOn && ' · Cadastro em ' + dateLabel(selected.registration.registeredOn)}</p>
+          <div className="workspace-cards">
+            <article className="workspace-card"><h3>Identificação cadastral</h3>
+              <p>Nº corporativo · {selected.registration?.infoAguasNumber ?? '—'}</p>
+              <p>Município · {selected.municipality}</p>
+              <p>Praia / Distância · {selected.beach}{selected.registration && ' / ' + selected.registration.northDistance + ' m'}</p>
+            </article>
+            <article className="workspace-card"><h3>Coordenadas (SIRGAS 2000)</h3>
+              <p>Lat/Long · {selected.latitude} / {selected.longitude}</p>
+              {selected.registration?.coordinates.kind === 'UTM' && <p>UTM {selected.registration.coordinates.zone}S · {selected.registration.coordinates.easting} / {selected.registration.coordinates.northing}</p>}
+            </article>
+            <article className="workspace-card"><h3>Balneabilidade e grupos</h3>
+              <p>Periodicidade · {selected.registration?.frequency ?? '—'}</p>
+              <p>Grupos · {selected.registration?.memberships.filter((item) => item.start <= today() && (!item.end || item.end >= today()))
+                .map((item) => groups.rows?.find((group) => group.id === item.groupId)?.description).filter(Boolean).join(', ') || '—'}</p>
+            </article>
+          </div>
+          <p className="workspace-muted">A sincronização cadastral depende da integração com o AutoLab.</p>
+        </section>}
+      </div>
+    </div>
   </div>
+}
+
+function PointStatus({ value }: { value: string }) {
+  return <WorkspaceBadge tone={value === 'PROPRIA' ? 'green' : value === 'IMPROPRIA' ? 'red' : 'neutral'}>
+    {value === 'PROPRIA' ? 'Própria' : value === 'IMPROPRIA' ? 'Imprópria' : 'Sem classificação'}
+  </WorkspaceBadge>
 }
 
 function Memberships({ point, groups, session, onUpdate }: { point: Point; groups: GroupRef[]; session: Session; onUpdate: (point: Point) => void }) {
   type Membership = NonNullable<Point['registration']>['memberships'][number]
-  const [mode, setMode] = useState<'new' | 'edit' | 'end'>()
-  const [target, setTarget] = useState<Membership>()
-  const [days, setDays] = useState<number[]>([])
-  const [groupId, setGroupId] = useState('')
+  const [edit, setEdit] = useState<{ mode: 'new' | 'edit' | 'end'; target?: Membership }>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const path = '/pontos/' + encodeURIComponent(point.code) + '/vinculos'
-  function begin(action: typeof mode, membership?: Membership) {
-    setTarget(membership); setDays(membership?.collectionDays ?? []); setGroupId(membership?.groupId ?? '')
-    setMode(action); setMessage('')
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!mode || !point.registration) return
-    const data = new FormData(event.currentTarget)
-    setBusy(true); setMessage('')
-    try {
-      const saved = await request<Membership>(path + (target ? '/' + target.id : '') + (mode === 'end' ? '/encerramento' : ''),
-        { method: mode === 'edit' ? 'PUT' : 'POST', csrf: session.csrfToken, data: mode === 'end' ? { end: data.get('end') }
-          : { groupId, start: data.get('start'), reason: data.get('reason'), collectionDays: days } })
-      onUpdate({ ...point, registration: { ...point.registration,
-        memberships: [...point.registration.memberships.filter((m) => m.id !== saved.id), saved] } })
-      setMode(undefined)
-    } catch (error) { setMessage((error as Error).message) }
-    finally { setBusy(false) }
-  }
   return <div className="operation-details">
     <h3>Vínculos de monitoramento</h3>
     {message && <p role="alert" className="operation-error">{message}</p>}
@@ -174,24 +235,25 @@ function Memberships({ point, groups, session, onUpdate }: { point: Point; group
       <tbody>{point.registration?.memberships.map((m) => <tr key={m.id}>
         <td>{groups.find((g) => g.id === m.groupId)?.description ?? m.groupId}</td>
         <td>{dateLabel(m.start)}</td><td>{m.end ? dateLabel(m.end) : 'Em aberto'}</td><td>{m.reason ?? '—'}</td>
-        <td><div className="operation-actions"><button disabled={!!mode || !!m.end} onClick={() => begin('edit', m)}>Alterar vínculo</button>
-          <button disabled={!!mode || !!m.end} onClick={() => begin('end', m)}>Encerrar vínculo</button></div></td>
+        <td><div className="operation-actions">
+          <button disabled={!!edit || !!m.end} onClick={() => setEdit({ mode: 'edit', target: m })}>Alterar vínculo</button>
+          <button disabled={!!edit || !!m.end} onClick={() => setEdit({ mode: 'end', target: m })}>Encerrar vínculo</button>
+        </div></td>
       </tr>)}</tbody></table></div>
-    {!mode ? <button type="button" onClick={() => begin('new')}>Vincular grupo</button> :
-      <form key={mode + (target?.id ?? '')} onSubmit={submit}><fieldset className="operation-fieldset operation-grid" disabled={busy}>
-        {mode === 'end' ? <label>Data final do vínculo<input name="end" type="date" required min={target?.start} /></label> :
-          <>
-            <label>Grupo<select disabled={mode === 'edit'} required value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-              <option value="">Selecione</option>{groups.map((group) => <option key={group.id} value={group.id}>{group.description}</option>)}
-            </select></label>
-            <label>Início do vínculo<input type="date" name="start" required defaultValue={target?.start} readOnly={!!target && target.start <= today()} /></label>
-            <label>Motivo<input name="reason" maxLength={500} defaultValue={target?.reason} /></label>
-            {groups.find((g) => g.id === groupId)?.description.toLocaleLowerCase() === 'intensificado' &&
-              <FieldInput field={{ key: 'days', label: 'Dias de coleta', kind: 'many', options: weekdays }}
-                value={days} onChange={(value) => setDays(value as number[])} />}
-          </>}
-        <div className="operation-actions"><button className="primary">{mode === 'end' ? 'Confirmar encerramento' : 'Salvar vínculo'}</button>
-          <button type="button" onClick={() => setMode(undefined)}>Cancelar</button></div>
-      </fieldset></form>}
+    {!edit ? <button type="button" onClick={() => setEdit({ mode: 'new' })}>Vincular grupo</button> :
+      <fieldset className="operation-fieldset" disabled={busy}>
+        <MembershipEditor mode={edit.mode} pointCode={point.code} target={edit.target} groups={groups} session={session}
+          onCancel={() => setEdit(undefined)} onSave={async (save) => {
+            if (!point.registration) return
+            setBusy(true); setMessage('')
+            try {
+              const saved = await save()
+              onUpdate({ ...point, registration: { ...point.registration,
+                memberships: [...point.registration.memberships.filter((m) => m.id !== saved.id), saved] } })
+              setEdit(undefined)
+            } catch (error) { setMessage((error as Error).message) }
+            finally { setBusy(false) }
+          }} />
+      </fieldset>}
   </div>
 }

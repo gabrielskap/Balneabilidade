@@ -28,7 +28,7 @@ export function useRows<T>(path: string | null, refresh = 0) {
   return useQuery<T>(path, refresh, fetchRows<T>)
 }
 
-export function useOptions<T>(path: string, refresh = 0) {
+export function useOptions<T>(path: string | null, refresh = 0) {
   return useQuery<T[]>(path, refresh, loadOptions<T>)
 }
 

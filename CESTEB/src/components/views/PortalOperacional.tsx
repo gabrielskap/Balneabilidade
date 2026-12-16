@@ -27,7 +27,7 @@ function BulletinHistory() {
   const { list, applyFilters } = useFilteredPage<BulletinRef>('/publico/boletins');
   const history = list.data?.items;
   return (
-    <section aria-labelledby="historico-titulo" className="bg-gov-pure-0 border border-gov-border rounded-gov-md p-6 shadow-gov-sm self-start">
+    <section aria-labelledby="historico-titulo" className="bulletin-history space-y-4 bg-gov-pure-0 border border-gov-border rounded-gov-md p-4 sm:p-6 shadow-gov-sm">
       <h2 id="historico-titulo" className="text-gov-xl font-heading font-bold text-gov-background-dark">Histórico de boletins</h2>
       <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
       {list.error ? <p role="alert" className="operation-error">{list.error}</p> :
@@ -35,8 +35,8 @@ function BulletinHistory() {
         history.length === 0 ? <p className="mt-3 text-sm text-gov-text-muted">Nenhum boletim publicado encontrado.</p> : (
         <ul className="mt-3 divide-y divide-gov-border">
           {history.map((item) => <li key={item.id} className="py-3 flex flex-wrap justify-between gap-2">
-            <span><strong>{dateLabel(item.end)}</strong><span className="block text-sm">{item.code} · Versão {item.revision}</span></span>
-            <span className="flex gap-3">{(['pdf', 'xlsx', 'html'] as const).map((format) =>
+            <span className="min-w-0 break-words"><strong>{dateLabel(item.end)}</strong><span className="block text-sm">{item.code} · Versão {item.revision}</span></span>
+            <span className="flex flex-wrap gap-3">{(['pdf', 'xlsx', 'html'] as const).map((format) =>
               <a key={format} className="text-cetesb-darker underline" href={bulletinFile(item.id, format)}
                 aria-label={format.toUpperCase() + ' de ' + dateLabel(item.end)}>{format.toUpperCase()}</a>)}</span>
           </li>)}

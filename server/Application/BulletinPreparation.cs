@@ -16,7 +16,7 @@ public sealed class BulletinPreparation(Conama274 conama)
         => point.Registration?.Memberships.FirstOrDefault(m => m.Start <= date && (m.End is null || m.End >= date) &&
             groups.GetValueOrDefault(m.GroupId) is { } group && group.Includes(date) && Registry.IsGroup(group, name));
 
-    public static PreparationPoint[] Inspect(OfficeState state, DateOnly reference)
+    public static PreparationPoint[] Inspect(OfficeState state, DateOnly reference, bool includeUnpublished = false)
     {
         var groups = state.Groups.ToDictionary(g => g.Id);
         var samples = Workflow.Approved(state).ToLookup(s => s.PointCode);
@@ -29,7 +29,7 @@ public sealed class BulletinPreparation(Conama274 conama)
                 .Select(s => s.CollectedOn).Distinct().Count();
             var published = previous.Contains(point.Code);
             return new PreparationPoint(point.Code, point.Beach, point.Municipality, frequency, count, published,
-                InGroup(point, groups, reference, "Incondicionalmente Impróprio"), count == 5 && !published);
+                InGroup(point, groups, reference, "Incondicionalmente Impróprio"), !published && (includeUnpublished || count == 5));
         }).Where(p => p.UnconditionallyUnsuitable is not null || p.NewPoint).OrderBy(p => p.Code).ToArray();
     }
 
@@ -55,7 +55,7 @@ public sealed class BulletinPreparation(Conama274 conama)
             var convenio = InGroup(point, groups, end, "Município Conveniado") is not null;
             var intensive = InGroup(point, groups, end, "Intensificado") is not null;
             var target = type switch { "EMERGENCIAL" => unsuitable is not null,
-                "CONVENIADO" => convenio && registration?.MunicipalityId == municipality, _ => true };
+                "CONVENIADO" => convenio && registration?.MunicipalityId == municipality, "INTENSIFICADO" => intensive, _ => true };
             if (!target)
             {
                 if (inherited?.GetValueOrDefault(point.Code) is { } entry)
@@ -85,7 +85,7 @@ public sealed class BulletinPreparation(Conama274 conama)
         return rows.OrderBy(r => r.Point.Municipality).ThenBy(r => r.Point.Registration?.NorthDistance).ThenBy(r => r.Point.Beach).ToArray();
     }
 
-    private static HashSet<string> PublishedPoints(OfficeState state) => state.Bulletins
+    internal static HashSet<string> PublishedPoints(OfficeState state) => state.Bulletins
         .Where(b => b.PublishedAt is not null).SelectMany(b => b.Points).Select(p => p.Point.Code).ToHashSet();
 
     private Classification Weekly(IEnumerable<ClassificationRule> rules, Point point, Sample[] samples,
@@ -150,7 +150,7 @@ public sealed class BulletinPreparation(Conama274 conama)
         "PROPRIA" => 1,
         _ => -1
     };
-    private static string RuleLabel(ClassificationRule r) => $"{r.Description} ({r.Indicator}, {r.Unit}, {r.Sign} {r.Limit})";
+    private static string RuleLabel(ClassificationRule r) => $"{r.Description} (v{r.Version}, {r.Indicator}, {r.Unit}, {r.Sign} {r.Limit})";
 
     private static Classification Monthly(IEnumerable<ClassificationRule> rules, Sample[] samples, DateOnly end, string? restriction,
         bool established)

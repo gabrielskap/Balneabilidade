@@ -1,6 +1,5 @@
 import React from "react";
 import { BrButton } from "./dsgov";
-import { useBalneabilidade } from "../../context/useBalneabilidade";
 import { formatSpecText } from "../../utils/specRefs";
 
 export type GovMessageSeverity = "info" | "success" | "warning" | "danger";
@@ -12,8 +11,6 @@ export interface GovMessageProps {
   action?: React.ReactNode;
   onClose?: () => void;
   className?: string;
-  /** Quando true, exibe o aviso apenas quando o modo de referências/avisos técnicos estiver ativo */
-  specNotice?: boolean;
 }
 
 const iconMap: Record<GovMessageSeverity, string> = {
@@ -35,17 +32,10 @@ export const GovMessage: React.FC<GovMessageProps> = ({
   action,
   onClose,
   className = "",
-  specNotice = false,
 }) => {
-  const { showSpecRefs } = useBalneabilidade();
-
-  if (specNotice && !showSpecRefs) {
-    return null;
-  }
-
-  const resolvedTitle = title ? formatSpecText(title, showSpecRefs) : undefined;
+  const resolvedTitle = title ? formatSpecText(title) : undefined;
   const resolvedChildren =
-    typeof children === "string" ? formatSpecText(children, showSpecRefs) : children;
+    typeof children === "string" ? formatSpecText(children) : children;
 
   const iconClass = iconMap[severity];
 

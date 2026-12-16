@@ -15,7 +15,7 @@ export default function QueryFilters({ fields, onApply }: {
   return <form className="operation-grid" onSubmit={submit}>
     {fields.map(({ name, label, type }) => <label key={name}>{label}<input name={name} type={type ?? 'text'} /></label>)}
     <div className="operation-actions">
-      <button>Pesquisar</button>
+      <button type="submit">Pesquisar</button>
       <button type="reset" onClick={() => onApply({})}>Limpar filtros</button>
     </div>
   </form>

@@ -22,7 +22,7 @@ export default function Subscriptions() {
       setFeedback({ error: (error as Error).message, success: '' })
     } finally { setBusy(false) }
   }
-  return <section className="operation-panel operation-subscriptions">
+  return <section id="inscricao-boletins" className="operation-panel operation-subscriptions">
     <h2>Solicitar recebimento de boletins</h2>
     <p>O envio por e-mail depende da ativação do serviço de notificações.</p>
     {(feedback.error || townsError) && <p role="alert" className="operation-error">{feedback.error || townsError}</p>}

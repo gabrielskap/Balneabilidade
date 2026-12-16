@@ -4,7 +4,8 @@ public record BulletinKind(string Code, string Name, bool Active);
 public record Recipient(Guid Id, string Kind, string Name, string Email, int MunicipalityId, string Uf,
     bool? Active, bool? OptIn, string? Organisation);
 public record PublicSubscription(string Name, string Email, int MunicipalityId, string Uf, bool OptIn);
-public record OperationalNotice(Guid Id, DateTimeOffset At, string Subject, string Message, string Entity);
+public record OperationalNotice(Guid Id, DateTimeOffset At, string Subject, string Message, string Entity,
+    DateTimeOffset? ResolvedAt = null, string? ResolvedBy = null);
 
 public sealed class Communications(IOfficeStore store, IReadOnlyList<CoastalTown> towns)
 {
@@ -55,6 +56,16 @@ public sealed class Communications(IOfficeStore store, IReadOnlyList<CoastalTown
     }
 
     private static bool SameEmail(Recipient a, Recipient b) => string.Equals(a.Email, b.Email, StringComparison.OrdinalIgnoreCase);
+
+    public Task<OperationalNotice> Resolve(Guid id, string actor, CancellationToken token) => store.Write(state =>
+    {
+        var previous = state.Notices.SingleOrDefault(n => n.Id == id) ?? throw new WorkflowException("Aviso não encontrado.", 404);
+        if (previous.ResolvedAt is not null) return previous;
+        var next = previous with { ResolvedAt = DateTimeOffset.UtcNow, ResolvedBy = actor };
+        state.Notices[state.Notices.IndexOf(previous)] = next;
+        OfficeAudit.Record(state, actor, "Tratar aviso operacional", id.ToString(), null, next.ResolvedAt);
+        return next;
+    }, token);
 
     public static void Notice(OfficeState state, string subject, string message, string entity)
         => state.Notices.Add(new(Guid.NewGuid(), DateTimeOffset.UtcNow, subject, message, entity));

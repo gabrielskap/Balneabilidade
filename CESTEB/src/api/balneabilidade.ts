@@ -21,21 +21,34 @@ export type PublicPoint = Omit<Point, 'active' | 'public' | 'marine'> & {
 }
 export type PublicBulletin = BulletinRef & { publishedAt: string; points: PublicPoint[]; ownPeriod?: BulletinPeriod }
 export type PortalData = { bulletin: PublicBulletin | null; history: BulletinRef[] }
-export type Batch = { id: string; createdAt: string; createdBy: string; count: number; issues: string[]; status: string }
+export type Batch = { id: string; createdAt: string; createdBy: string; count: number; issues: string[]; status: string
+  origin: 'CSV' | 'AUTOLAB'; received: number; promoted: number; canRetry: boolean }
 export type Reading = { id: string; collectedOn: string; indicator: string; value: number; qualifier: string; unit: string; referenceSunday?: string }
-export type BatchDetail = Omit<Batch, 'count'> & {
+export type BatchDetail = Pick<Batch, 'id' | 'createdAt' | 'createdBy' | 'issues' | 'status'> & {
   samples: (Reading & { pointCode: string; laboratory: string })[]
   autoLabRows?: { original: { externalId: string; value: number; unit: string; sign: string }; result: { sample: Reading }; conversionId?: string }[]
   issueDetails?: { row: number; externalId?: string; stage: string; code: string; message: string }[]
 }
-export type BulletinSummary = BulletinRef & { status: string; municipalityId?: number }
+export type BulletinSummary = BulletinRef & { status: string; municipalityId?: number; createdAt: string; ownPeriod?: BulletinPeriod
+  revises?: string; reissuesDraft?: string }
 export type Checklist = { samplesChecked: boolean; classificationsChecked: boolean; readyForPortal: boolean }
+export type PublicationActivity = { id: string; title: string; blocking: boolean; responsible: string; completedAt?: string; completedBy?: string }
+export type OverviewBulletin = Pick<BulletinSummary, 'id' | 'code' | 'end' | 'type' | 'status' | 'revision'> & {
+  ownPeriod: BulletinPeriod | null; publishedAt: string | null; checklistComplete: boolean
+}
+export type OverviewData = {
+  activePoints: number; georeferencedPoints: number; municipalities: number; cycleStart: string; cycleEnd: string
+  cycleResults: number; approvedResults: number; importIssues: number; pendingBatches: number; unresolvedDuplicates: number
+  newWeeklyPointsWithoutHistory: number; flagsToConfirm: number | null; flagDivergences: number | null
+  draft: OverviewBulletin | null; cyclePublication: OverviewBulletin | null; latestPublication: OverviewBulletin | null
+}
 export type Bulletin = BulletinSummary & {
   points: { point: Point; inheritedFrom?: string; sourceMark?: string; fiveSamples?: Reading[]; calculatedPeriod?: BulletinPeriod
     classification: { status: Status; category: string | null; reason: string; evidence: Reading[]; criteria?: string[] } }[]
   checklist: Checklist | null
   ownPeriod?: BulletinPeriod; partnerPeriod?: BulletinPeriod; intensivePeriod?: BulletinPeriod; generatedBy?: string
   reviewNote?: string
+  activities?: PublicationActivity[]; schedule?: { at: string; actor: string }
 }
 export type Flag = { pointCode: string; expected: string; installed: string | null; updatedAt: string | null }
 export type Annual = { pointCode: string; sampleCount: number; percentile95: number | null; grade: string | null }
@@ -81,6 +94,10 @@ export async function loadOptions<T>(path: string, signal: AbortSignal) {
 }
 
 export const bulletinFile = (id: string, format: 'pdf' | 'xlsx' | 'html') => API + '/publico/boletins/' + id + '/' + format
+export const bulletinStatus: Record<string, string> = {
+  EM_REVISAO: 'Em revisão', APROVADO: 'Aprovado', PUBLICADO: 'Publicado', DESCARTADO: 'Descartado', SUBSTITUIDO: 'Substituído',
+  REEMITIDO: 'Reemitido', EM_CORRECAO: 'Correção solicitada',
+}
 export const dateLabel = (date: string) => date.slice(0, 10).split('-').reverse().join('/')
 export const timeLabel = (date: string) => new Date(date).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())

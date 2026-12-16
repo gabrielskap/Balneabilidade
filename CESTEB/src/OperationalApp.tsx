@@ -48,7 +48,6 @@ export default function OperationalApp() {
   const [portal, setPortal] = useState<PortalData>()
   const [environment, setEnvironment] = useState('')
   const [error, setError] = useState('')
-  const [loggingOut, setLoggingOut] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -68,43 +67,33 @@ export default function OperationalApp() {
   }, [restricted])
 
   const loading = <p role="status" className="operation-panel">Carregando…</p>
+  const office = restricted && !!session?.user
   return <div className="operation-app">
     <SkipLink targetId="conteudo-principal" />
     {!restricted && <BarraAcessibilidade />}
-    <header className="operation-header">
+    {!office && <header className="operation-header">
       <a href="/" className="operation-brand">
         <img src="/cetesb-logo.png" alt="" />
         <span><strong>CETESB</strong><small>{restricted ? 'Monitoramento da Qualidade de Águas Litorâneas' : 'Qualidade das Praias · Consulta pública'}</small></span>
       </a>
       <div className="operation-actions">
         {environment && <span className="operation-environment">{environment}</span>}
-        {restricted ? <>
-          <a className="operation-link" href="/">Portal público</a>
-          {session?.user && <button disabled={loggingOut} type="button" onClick={async () => {
-            setLoggingOut(true)
-            try {
-              await request('/sessao/sair', { method: 'POST', csrf: session.csrfToken })
-              window.location.assign('/area-restrita')
-            } catch (err) {
-              setError(err instanceof Error ? err.message : 'Não foi possível sair.')
-              setLoggingOut(false)
-            }
-          }}>Sair</button>}
-        </> : <a className="operation-link primary" href="/area-restrita"><i className="fas fa-sign-in-alt" aria-hidden="true" /> Acessar área restrita</a>}
+        {restricted ? <a className="operation-link" href="/">Portal público</a>
+          : <a className="operation-link primary" href="/area-restrita"><i className="fas fa-sign-in-alt" aria-hidden="true" /> Acessar área restrita</a>}
       </div>
-    </header>
-    <main id="conteudo-principal" tabIndex={-1} className="operation-main">
+    </header>}
+    <main id="conteudo-principal" tabIndex={-1} className={'operation-main' + (office ? ' operation-main-office' : '')}>
       {error && <p className="operation-error" role="alert">{error}</p>}
       <Suspense fallback={loading}>
         {restricted ? session ? session.user ? <Office session={session} /> : <Login session={session} setSession={setSession} />
           : !error && loading : portal ? <><PublicPortal data={portal} /><Subscriptions /></> : !error && loading}
       </Suspense>
     </main>
-    <footer id="rodape" className="operation-footer">
+    {!office && <footer id="rodape" className="operation-footer">
       <strong>CETESB</strong>
       <span>Companhia Ambiental do Estado de São Paulo</span>
       {!restricted && <span>Consulta de boletins publicados neste ambiente</span>}
-    </footer>
+    </footer>}
     {!restricted && <VLibras />}
   </div>
 }

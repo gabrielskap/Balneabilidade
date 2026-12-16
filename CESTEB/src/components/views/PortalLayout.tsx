@@ -189,7 +189,7 @@ export default function PortalLayout({ pontosPublicos, ultimoPublicado, municipi
 
       <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
         {/* Consulta: filtros, mapa e lista */}
-        <section id="consulta" tabIndex={-1} aria-labelledby="consulta-titulo" className="focus:outline-none 2xl:col-span-8 bg-gov-pure-0 border border-gov-border shadow-gov-sm">
+        <section id="consulta" tabIndex={-1} aria-labelledby="consulta-titulo" className="min-w-0 focus:outline-none 2xl:col-span-8 bg-gov-pure-0 border border-gov-border shadow-gov-sm">
           <div className="px-6 lg:px-8 py-5 border-b border-gov-border flex flex-col lg:flex-row lg:items-end gap-4">
             <div className="flex flex-col gap-1 lg:w-72 flex-shrink-0">
               <h2 id="consulta-titulo" className="text-gov-xl font-heading font-bold text-gov-background-dark">
@@ -266,11 +266,11 @@ export default function PortalLayout({ pontosPublicos, ultimoPublicado, municipi
                     <tr>
                       <td colSpan={2} className="px-4 py-10">
                         <div className="flex flex-col items-center gap-2 text-center text-gov-text">
-                          <i className="fas fa-search text-2xl text-gov-gray-60" aria-hidden="true" />
-                          <p>Nenhuma praia encontrada para a busca informada.</p>
-                          <BrButton variant="tertiary" density="small" onClick={limparFiltros}>
-                            Limpar filtros
-                          </BrButton>
+                          <p>{pontosPublicos.length > 0
+                            ? "Nenhuma praia encontrada para a busca informada."
+                            : ultimoPublicado
+                              ? "Nenhuma praia consta no boletim publicado."
+                              : "A lista de praias será exibida após a publicação do primeiro boletim."}</p>
                         </div>
                       </td>
                     </tr>
@@ -315,7 +315,7 @@ export default function PortalLayout({ pontosPublicos, ultimoPublicado, municipi
           </div>
         </section>
 
-        {children}
+        <div className="min-w-0 2xl:col-span-4">{children}</div>
       </div>
     </div>
   );

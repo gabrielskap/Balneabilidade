@@ -1,19 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { API, request, timeLabel, type Session } from '../../api/balneabilidade'
 import { Listing } from './Panels'
+import { CatalogPanel } from './Registry'
+import { catalogBase, registryCatalogs, type Town } from './registryCatalogs'
 import QueryFilters from './QueryFilters'
 import { monitoringFilters } from './queryFields'
 import { useFilteredPage, useOptions } from './useRows'
+import { WorkspaceBadge, WorkspaceHeading, WorkspaceNotice, WorkspaceTabs } from './Workspace'
 
 type Result = {
   id: string; origin: string; sample: { pointCode: string; indicator: string; qualifier: string; value: number; unit: string; laboratory: string }
-  collectedAt: string; enteredAt: string; sampleCode: string; reportCode: string; files: string[]; reason?: string
+  collectedAt: string; enteredAt: string; sampleCode: string; reportCode: string; files: string[]; reason?: string; divergent?: boolean
 }
-type Duplicate = { key: { sampleCode: string; pointCode: string; indicator: string }; selected?: string; results: Result[] }
+type Duplicate = { key: { sampleCode: string; pointCode: string; indicator: string; collectedAt: string; reportCode: string }; selected?: string; results: Result[] }
 type TypeOption = { code: number; name: string }
 type Laboratory = { id: string; name: string }
-type Issue = { id: string; createdAt: string; number: number; stage: string; reprocess: string; message: string }
-type IssueType = { code: string; stage: string; reprocess: string; description: string; note: string }
+const tabs = [['resultados', 'Resultados'], ['laboratorios', 'Laboratórios Conveniados'], ['duplicidades', 'Duplicidades']] as const
+const originLabel = (value: string) => ({ AUTOLAB: 'AutoLab (CETESB)', CONVENIADO: 'Laboratório conveniado', MANUAL_CETESB: 'Inclusão manual CETESB' }[value] ?? value)
 
 async function pdfs(files: File[]) {
   if (files.length > 4 || files.reduce((sum, file) => sum + file.size, 0) > 900_000)
@@ -27,16 +30,19 @@ async function pdfs(files: File[]) {
 }
 
 export function LaboratoryResults({ session }: { session: Session }) {
+  const [tab, setTab] = useState<(typeof tabs)[number][0]>('resultados')
+  const [adding, setAdding] = useState(false)
   const [origin, setOrigin] = useState<'manual' | 'conveniado'>(() => session.permissions.includes('BAL_OPERAR') ? 'manual' : 'conveniado')
   const [version, setVersion] = useState(0)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState({ success: '', error: '' })
   const [correction, setCorrection] = useState<Result>()
   const results = useFilteredPage<Result>('/resultados', version)
-  const laboratories = useOptions<Laboratory>('/resultados/laboratorios')
-  const types = useOptions<TypeOption>('/resultados/tipos-coleta')
   const technician = session.permissions.includes('BAL_OPERAR')
   const partner = origin === 'conveniado'
+  const laboratories = useOptions<Laboratory>(adding && partner ? '/resultados/laboratorios' : null, version)
+  const types = useOptions<TypeOption>(adding && !partner ? '/resultados/tipos-coleta' : null)
+  const towns = useOptions<Town>(technician && tab === 'laboratorios' ? catalogBase + 'municipios' : null)
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -52,6 +58,7 @@ export function LaboratoryResults({ session }: { session: Session }) {
         collectionType: text('type') ? Number(text('type')) : null, serviceOrder: text('serviceOrder') || null, files,
       } })
       form.reset()
+      setAdding(false)
       setFeedback({ success: 'Resultado registrado com a data real da coleta.', error: '' })
       setVersion((value) => value + 1)
     } catch (error) { setFeedback({ success: '', error: (error as Error).message }) }
@@ -74,9 +81,17 @@ export function LaboratoryResults({ session }: { session: Session }) {
   const sign = (value = '=') => <label>Sinal<select name="sign" defaultValue={value}>
     <option value="=">=</option><option value="<">&lt;</option><option value=">">&gt;</option></select></label>
   return <>
+    <WorkspaceHeading label="Recebimento e preparação de resultados" title="Laboratórios e Resultados"
+      description="Inclusão de resultados, correções com histórico, cadastro de laboratórios e análise de duplicidades.">
+      <button type="button" className="workspace-action primary" aria-expanded={adding} onClick={() => { setTab('resultados'); setAdding(!adding) }}>
+        <i className="fas fa-plus" aria-hidden="true" /> Incluir resultado
+      </button>
+    </WorkspaceHeading>
+    {technician && <WorkspaceTabs label="Laboratórios e Resultados" items={tabs} selected={tab}
+      onChange={(value) => { setTab(value); setAdding(false); setCorrection(undefined) }} />}
     {feedback.error && <p role="alert" className="operation-error">{feedback.error}</p>}
     {feedback.success && <p role="status" className="operation-success">{feedback.success}</p>}
-    <section className="operation-panel"><h2>Registrar resultado {partner ? 'conveniado' : 'manual CETESB'}</h2>
+    {adding && <section className="operation-panel"><h2>Registrar resultado {partner ? 'conveniado' : 'manual CETESB'}</h2>
       {technician && <nav className="operation-actions" aria-label="Origem da coleta">
         <button aria-current={!partner ? 'page' : undefined} onClick={() => setOrigin('manual')}>Manual CETESB</button>
         <button aria-current={partner ? 'page' : undefined} onClick={() => setOrigin('conveniado')}>Conveniado</button>
@@ -100,7 +115,7 @@ export function LaboratoryResults({ session }: { session: Session }) {
         {partner && <label>Laudos PDF<input name="files" type="file" accept="application/pdf,.pdf" multiple required /></label>}
         <div className="operation-actions"><button className="primary">Registrar resultado</button></div>
       </fieldset></form>
-    </section>
+    </section>}
     {correction && <section className="operation-panel"><h2>Corrigir {correction.sampleCode} · {correction.reportCode}</h2>
       <form key={correction.id} onSubmit={correct}><fieldset className="operation-grid operation-fieldset" disabled={busy}>
         {sign(correction.sample.qualifier)}<label>Valor corrigido<input name="value" type="number" min="0" step="any" required defaultValue={correction.sample.value} /></label>
@@ -109,56 +124,48 @@ export function LaboratoryResults({ session }: { session: Session }) {
           <button type="button" onClick={() => setCorrection(undefined)}>Cancelar</button></div>
       </fieldset></form>
     </section>}
-    <section className="operation-panel"><h2>Resultados registrados</h2>
-      <QueryFilters fields={monitoringFilters} onApply={results.applyFilters} />
+    {tab === 'resultados' && <section className="operation-panel" aria-label="Resultados registrados">
+      <WorkspaceNotice title="Regras de origem e alteração">
+        Resultados do AutoLab são somente para consulta. A CETESB pode corrigir registros conveniados conforme as regras do ciclo publicado.
+      </WorkspaceNotice>
+      <details className="workspace-filters"><summary>Filtros de resultados</summary><QueryFilters fields={monitoringFilters} onApply={results.applyFilters} /></details>
       <Listing list={results.list} empty="Nenhum resultado encontrado."
-        columns={['Amostra e laudo', 'Ponto', 'Coleta', 'Laboratório e origem', 'Resultado', 'Ações']} render={(r) =>
-        <tr key={r.id}><td>{r.sampleCode} · {r.reportCode}</td><td>{r.sample.pointCode}</td><td>{timeLabel(r.collectedAt)}</td>
-          <td>{r.sample.laboratory} · {r.origin}</td><td>{r.sample.indicator} {r.sample.qualifier}{r.sample.value} {r.sample.unit}</td>
-          <td><div className="operation-actions">{r.files.map((name, index) =>
+        columns={['Amostra / Ponto', 'Coleta real / Inclusão', 'Origem / Lab', 'Resultado', 'Laudo / PDFs', 'Situação', 'Ação']} render={(r) =>
+        <tr key={r.id}><td><strong>{r.sampleCode}</strong><small>{r.sample.pointCode}</small></td>
+          <td>{timeLabel(r.collectedAt)}<small>Incl. {timeLabel(r.enteredAt)}</small></td>
+          <td><strong>{originLabel(r.origin)}</strong><small>{r.sample.laboratory}</small></td>
+          <td><strong>{r.sample.qualifier}{r.sample.value} {r.sample.unit}</strong><small>{r.sample.indicator}</small></td>
+          <td>{r.reportCode}<div className="operation-actions">{r.files.map((name, index) =>
             <a key={name + index} href={API + '/resultados/' + r.id + '/laudos/' + index}>{name}</a>)}
-            {technician && r.origin === 'CONVENIADO' && <button onClick={() => setCorrection(r)}>Corrigir</button>}</div></td></tr>} />
-    </section>
-    {technician && <DuplicateResults version={version} />}
+          </div></td><td><WorkspaceBadge tone={r.divergent ? 'red' : 'green'}>{r.divergent ? 'Duplicado' : r.reason ? 'Corrigido' : 'Registrado'}</WorkspaceBadge></td>
+          <td>{technician && r.origin === 'CONVENIADO'
+            ? <button className="workspace-link" onClick={() => setCorrection(r)}>Corrigir (CETESB)</button> : <small>Somente leitura</small>}</td>
+        </tr>} />
+    </section>}
+    {technician && tab === 'laboratorios' && (towns.error ? <p className="operation-error" role="alert">{towns.error}</p> :
+      <CatalogPanel catalog={registryCatalogs(towns.rows ?? []).find((item) => item.route === 'laboratorios')!} session={session} createLabel="Novo laboratório" />)}
+    {technician && tab === 'duplicidades' && <DuplicateResults version={version} />}
   </>
 }
 
 function DuplicateResults({ version }: { version: number }) {
   const { list, applyFilters } = useFilteredPage<Duplicate>('/resultados/duplicidades', version)
-  return <section className="operation-panel"><h2>Comparação de duplicidades</h2>
-    <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
-    <Listing list={list} empty="Nenhuma duplicidade encontrada." columns={['Amostra', 'Ponto', 'Parâmetro', 'Comparação']} render={(item) =>
-      <tr key={item.results[0].id}><td>{item.key.sampleCode}</td><td>{item.key.pointCode}</td><td>{item.key.indicator}</td>
-        <td><ul>{item.results.map((r) => <li key={r.id}>{r.origin} · {r.sample.qualifier}{r.sample.value} {r.sample.unit} · {timeLabel(r.enteredAt)}
-          {item.selected === r.id && ' · Resultado considerado'}</li>)}</ul>
-          {!item.selected && <strong>Resolução pendente de decisão técnica</strong>}</td></tr>} />
-  </section>
-}
-
-export function ImportReferences() {
-  const [view, setView] = useState('catalogo')
-  const catalog = useFilteredPage<IssueType>('/importacao/catalogo')
-  const errors = useFilteredPage<Issue>('/importacao/inconsistencias')
-  const types = useFilteredPage<TypeOption>('/resultados/tipos-coleta')
-  const search = { name: 'busca', label: 'Buscar na consulta' }
-  return <section className="operation-panel">
-    <nav className="operation-actions" aria-label="Consultas de importação">
-      {[['catalogo', 'Catálogo de inconsistências'], ['ocorrencias', 'Inconsistências dos lotes'], ['coleta', 'Tipos de coleta AutoLab']].map(([id, label]) =>
-        <button key={id} aria-current={id === view ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>)}</nav>
-    {view === 'catalogo' && <>
-      <QueryFilters key={view} fields={[search]} onApply={catalog.applyFilters} />
-      <Listing list={catalog.list} empty="Nenhuma entrada encontrada." columns={['Código', 'Etapa', 'Descrição', 'Reprocessamento', 'Observação']} render={(r) =>
-        <tr key={r.code}><td>{r.code}</td><td>{r.stage}</td><td>{r.description}</td><td>{r.reprocess}</td><td>{r.note}</td></tr>} />
-    </>}
-    {view === 'ocorrencias' && <>
-      <QueryFilters key={view} fields={[...monitoringFilters, { name: 'etapa', label: 'Etapa' }, search]} onApply={errors.applyFilters} />
-      <Listing list={errors.list} empty="Nenhuma inconsistência encontrada." columns={['Lote', 'Data', 'Etapa', 'Ocorrência', 'Reprocessamento']} render={(r) =>
-        <tr key={r.id + r.number}><td>{r.id}</td><td>{timeLabel(r.createdAt)}</td><td>{r.stage}</td><td>{r.message}</td><td>{r.reprocess}</td></tr>} />
-    </>}
-    {view === 'coleta' && <>
-      <QueryFilters key={view} fields={[search]} onApply={types.applyFilters} />
-      <Listing list={types.list} empty="Nenhum tipo encontrado." columns={['Código', 'Descrição']}
-        render={(r) => <tr key={r.code}><td>{r.code}</td><td>{r.name}</td></tr>} />
-    </>}
+  return <section className="operation-panel workspace-duplicate" aria-label="Comparação de duplicidades">
+    <WorkspaceNotice title="Como a duplicidade é identificada" warning>
+      São comparados ponto, amostra, coleta, laudo e parâmetro. A API indica o resultado considerado quando a regra permite resolvê-lo.
+    </WorkspaceNotice>
+    <details className="workspace-filters"><summary>Filtros de duplicidades</summary><QueryFilters fields={monitoringFilters} onApply={applyFilters} /></details>
+    <Listing list={list} empty="Nenhuma duplicidade encontrada." columns={[]} render={() => null}
+      cards={(item) => <li key={item.results[0].id} className="workspace-card">
+        <h3>Ponto {item.key.pointCode} · amostra {item.key.sampleCode} · coleta {timeLabel(item.key.collectedAt)} · laudo {item.key.reportCode} · {item.key.indicator}</h3>
+        {!item.selected && <p><WorkspaceBadge tone="amber">Resolução pendente de decisão técnica</WorkspaceBadge></p>}
+        <div className="workspace-cards">{item.results.map((r) => <article key={r.id} className="workspace-card" data-selected={item.selected === r.id}>
+          <div className="workspace-heading-row"><strong>{originLabel(r.origin)}</strong><WorkspaceBadge>Inclusão · {timeLabel(r.enteredAt)}</WorkspaceBadge></div>
+          <p><strong>Laboratório</strong> {r.sample.laboratory}</p>
+          <p><strong>Resultado</strong> {r.sample.qualifier}{r.sample.value} {r.sample.unit}</p>
+          {item.selected === r.id ? <WorkspaceBadge tone="green">Resultado considerado</WorkspaceBadge> :
+            <span className="workspace-muted">{item.selected ? 'Resultado não considerado pelo cálculo' : 'Mantido para análise'}</span>}
+        </article>)}</div>
+      </li>} />
   </section>
 }

@@ -107,9 +107,16 @@ internal static class BulletinFiles
     private static byte[] Pdf(Bulletin b)
     {
         // Use the standard PDF Helvetica font and a byte string so byte offsets do not depend on UTF-8.
-        var rows = Rows(b).Skip(1).SelectMany(row =>
+        var lines = Rows(b).Skip(1).SelectMany(row =>
             Wrap($"{row[0]}  {row[1]}  |  {row[2]}  |  {row[3]}  {row[4]}", 80)
-                .Concat(Wrap(row[5], 80)).Append("")).Chunk(41).ToArray();
+                .Concat(Wrap(row[5], 80)).Append(""));
+        return Pdf(Header(b), lines);
+    }
+
+    internal static byte[] Pdf(IEnumerable<string> header, IEnumerable<string> lines)
+    {
+        var heading = header.ToArray();
+        var rows = lines.SelectMany(line => Wrap(line, 80)).DefaultIfEmpty("Sem registros.").Chunk(41).ToArray();
         var objects = new List<string>
         {
             "<< /Type /Catalog /Pages 2 0 R >>",
@@ -118,8 +125,8 @@ internal static class BulletinFiles
         };
         for (var i = 0; i < rows.Length; i++)
         {
-            var lines = Header(b).Concat([$"Página {i + 1} de {rows.Length}", ""]).Concat(rows[i]);
-            var content = "BT /F1 11 Tf 15 TL 40 794 Td\n" + string.Concat(lines.Select(line =>
+            var page = heading.Concat([$"Página {i + 1} de {rows.Length}", ""]).Concat(rows[i]);
+            var content = "BT /F1 11 Tf 15 TL 40 794 Td\n" + string.Concat(page.Select(line =>
                 $"<{Convert.ToHexString(Encoding.Latin1.GetBytes(line))}> Tj T*\n")) + "ET\n";
             objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + i * 2} 0 R >>");
             objects.Add($"<< /Length {content.Length} >>\nstream\n{content}endstream");

@@ -1,16 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { dateLabel, priorSunday, request, today, type Bulletin, type BulletinPeriod, type BulletinSummary, type Checklist } from '../../api/balneabilidade'
+import { API, bulletinStatus, dateLabel, priorSunday, request, timeLabel, today, type Bulletin, type BulletinPeriod, type BulletinSummary, type Checklist } from '../../api/balneabilidade'
 import StatusTag from '../common/StatusTag'
 import { Listing, Panel, type PanelProps } from './Panels'
 import QueryFilters from './QueryFilters'
 import { monitoringFilters } from './queryFields'
 import { useFilteredPage, useOptions, usePage } from './useRows'
+import { WorkspaceBadge, WorkspaceHeading, WorkspacePanelTitle } from './Workspace'
+import { bulletinTypes } from './bulletinTypes'
 
-const bulletinStatus: Record<string, string> = {
-  EM_REVISAO: 'Em revisão', APROVADO: 'Aprovado', PUBLICADO: 'Publicado', DESCARTADO: 'Descartado', SUBSTITUIDO: 'Substituído',
-  REEMITIDO: 'Reemitido', EM_CORRECAO: 'Correção solicitada',
-}
-const bulletinTypes: Record<string, string> = { SEMANAL: 'Semanal', EMERGENCIAL: 'Emergencial', CONVENIADO: 'Município Conveniado' }
 const checklistFields: Record<keyof Checklist, string> = {
   samplesChecked: 'Amostras e ocorrências conferidas',
   classificationsChecked: 'Classificações e memória de cálculo revisadas',
@@ -22,7 +19,7 @@ type PreparationPoint = {
   previouslyPublished: boolean; newPoint: boolean; unconditionallyUnsuitable?: { reason?: string; start: string; end?: string }
 }
 
-export function Bulletins({ session, revision, run }: PanelProps) {
+export function Bulletins({ session, revision, run, openView, startBulletin }: PanelProps) {
   const [end, setEnd] = useState(priorSunday)
   const [kind, setKind] = useState('SEMANAL')
   const [town, setTown] = useState('')
@@ -33,10 +30,9 @@ export function Bulletins({ session, revision, run }: PanelProps) {
   const [reason, setReason] = useState('')
   const [occurPoint, setOccurPoint] = useState('')
   const [occurReason, setOccurReason] = useState('')
-  const [preparationDate, setPreparationDate] = useState<string>()
+  const [showForm, setShowForm] = useState(!!startBulletin)
   const [periods, setPeriods] = useState<Record<string, BulletinPeriod>>({})
   const { list, applyFilters } = useFilteredPage<BulletinSummary>('/boletins', revision)
-  const preparation = usePage<PreparationPoint>(preparationDate ? '/boletins/preparacao?referencia=' + preparationDate : null, revision)
   const csrf = session.csrfToken
   const canPublish = session.permissions.includes('BAL_PUBLICAR')
   function generate(event: FormEvent) {
@@ -51,6 +47,7 @@ export function Bulletins({ session, revision, run }: PanelProps) {
       setChecklist(emptyChecklist)
       setRevises(undefined)
       setReason('')
+      setShowForm(false)
       list.setPage(1)
     }, 'Boletim gerado. Revise a classificação e a memória de cálculo.')
   }
@@ -64,17 +61,27 @@ export function Bulletins({ session, revision, run }: PanelProps) {
     }, publishing ? 'Boletim publicado no portal.' : action === 'aprovar' ? 'Revisão aprovada.' : 'Rascunho descartado.')
   }
   return <>
-    <Panel title={revises ? 'Reemitir ' + revises.code : 'Gerar boletim'}>
+    <WorkspaceHeading label="Preparação, boletim e acervo" title="Boletins de Balneabilidade"
+      description="Geração, reemissão, acervo de documentos e conferência dos pontos antes do boletim.">
+      <button className="workspace-action primary" type="button" aria-expanded={showForm} onClick={() => {
+        setRevises(undefined); setReason(''); setShowForm(!showForm)
+      }}><i className="fas fa-plus" aria-hidden="true" /> Gerar novo boletim</button>
+    </WorkspaceHeading>
+    <div className="workspace-card operation-actions workspace-bulletin-types"><strong>Tipos oficiais de boletim</strong>
+      {Object.entries(bulletinTypes).map(([key, label]) => <WorkspaceBadge key={key} tone="blue">{label}</WorkspaceBadge>)}
+      <small className="workspace-muted">Mensal é periodicidade do ponto. Anual é consolidação.</small>
+    </div>
+    {showForm && <Panel title={revises ? 'Reemitir ' + revises.code : 'Gerar boletim'}>
       <form className="operation-grid" onSubmit={generate}>
         <label>Tipo de boletim<select disabled={!!revises} value={kind} onChange={(e) => {
-          setKind(e.target.value); setEnd(e.target.value === 'EMERGENCIAL' ? today() : priorSunday()); setPeriods({}); setPreparationDate(undefined)
+          setKind(e.target.value); setEnd(['EMERGENCIAL', 'INTENSIFICADO'].includes(e.target.value) ? today() : priorSunday()); setPeriods({})
         }}>{Object.entries(bulletinTypes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
         {kind === 'CONVENIADO' && <label>Município conveniado<select disabled={!!revises} required value={town} onChange={(e) => setTown(e.target.value)}>
           <option value="">Selecione</option>{towns.filter((m) => m.active && m.partner).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select></label>}
         {kind === 'CONVENIADO' && townsError && <p role="alert" className="operation-error">{townsError}</p>}
         <label>Data final da janela de coleta<input type="date" required max={today()} value={end}
-          readOnly={!!revises} onChange={(e) => { setEnd(e.target.value); setPreparationDate(undefined) }} /></label>
+          readOnly={!!revises} onChange={(e) => setEnd(e.target.value)} /></label>
         <label>{revises ? 'Justificativa da reemissão' : 'Motivo da geração'}<input required={revises?.status === 'PUBLICADO'} maxLength={240} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <details className="operation-wide">
           <summary>Períodos por origem de coleta</summary>
@@ -87,7 +94,7 @@ export function Bulletins({ session, revision, run }: PanelProps) {
                 }} /></label>)}</fieldset>)}</div>
         </details>
         <div className="operation-actions"><button className="primary">{revises ? 'Gerar nova versão' : 'Calcular e gerar'}</button>
-          {revises && <button type="button" onClick={() => { setRevises(undefined); setReason('') }}>Cancelar reemissão</button>}</div>
+          <button type="button" onClick={() => { setRevises(undefined); setReason(''); setShowForm(false) }}>Cancelar</button></div>
       </form>
       <details className="operation-details">
         <summary>Registrar ocorrência sanitária na data selecionada</summary>
@@ -103,34 +110,47 @@ export function Bulletins({ session, revision, run }: PanelProps) {
           <button>Registrar ocorrência</button>
         </form>
       </details>
-    </Panel>
-    <Panel title="Preparação do boletim">
-      <button type="button" onClick={() => { preparation.setPage(1); setPreparationDate(end) }}
-        disabled={!end}>Conferir pontos novos e incondicionalmente impróprios</button>
-      {preparationDate && <Listing list={preparation} empty={'Nenhum ponto encontrado para a referência de ' + dateLabel(preparationDate) + '.'}
-        columns={['Ponto', 'Periodicidade', 'Coletas', 'Publicação anterior', 'Condição e vigência']}
-        render={(row) => <tr key={row.code}><td>{row.code} · {row.beach} · {row.municipality}</td>
-          <td>{row.frequency}</td><td>{row.sampleCount}</td><td>{row.previouslyPublished ? 'Sim' : 'Não'}</td>
-          <td>{row.newPoint && 'Ponto novo'}{row.unconditionallyUnsuitable && <div>Incondicionalmente Impróprio · {dateLabel(row.unconditionallyUnsuitable.start)}
-            {row.unconditionallyUnsuitable.end && ' a ' + dateLabel(row.unconditionallyUnsuitable.end)} · {row.unconditionallyUnsuitable.reason}
-          </div>}</td></tr>} />}
-    </Panel>
-    <Panel title="Boletins">
+    </Panel>}
+    <div className="workspace-split">
+      <PreparationCards category="improprios" date={end} revision={revision} openView={openView} />
+      <PreparationCards category="novos" date={end} revision={revision} openView={openView} />
+    </div>
+    <section className="operation-panel workspace-filter-panel" aria-label="Filtros de boletins"><form className="operation-grid" onSubmit={(event) => {
+      event.preventDefault()
+      applyFilters(Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value).map(([name, value]) => [name, String(value)])))
+    }}>
+      <label>Filtrar por código ou período<input name="busca" placeholder="Ex.: SEM-20261213 ou 13/12/2026" /></label>
+      <label>Tipo de boletim<select name="tipo"><option value="">Todos os tipos</option>
+        {Object.entries(bulletinTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Situação<select name="situacao"><option value="">Todas</option>
+        {Object.entries(bulletinStatus).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="operation-actions"><button>Pesquisar</button><button type="reset" onClick={() => applyFilters({})}>Limpar filtros</button></div>
+    </form><details className="workspace-filters"><summary>Filtros de localização e datas</summary>
       <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
-      <Listing list={list} columns={['Boletim', 'Data de referência', 'Versão', 'Situação', 'Ações']} empty="Nenhum boletim gerado."
-        render={(b) => <tr key={b.id}><td>{b.code}</td><td>{dateLabel(b.end)}</td><td>{b.revision}</td><td>{bulletinStatus[b.status] ?? b.status}</td>
+    </details></section>
+    <section className="operation-panel workspace-bulletin-list" aria-label="Acervo de boletins">
+      <Listing list={list} columns={['Código / Versão', 'Tipo', 'Período', 'Relação de versões', 'Situação', 'Ações']} empty="Nenhum boletim gerado."
+        render={(b) => <tr key={b.id} data-review={b.status === 'EM_REVISAO'}><td><strong>{b.code}</strong><small>Versão {b.revision} · {timeLabel(b.createdAt)}</small></td>
+          <td>{bulletinTypes[b.type ?? 'SEMANAL']}</td>
+          <td>{b.ownPeriod ? dateLabel(b.ownPeriod.start) + ' a ' + dateLabel(b.ownPeriod.end) : dateLabel(b.end)}</td>
+          <td>{b.revises ? 'Revisão de publicado' : b.reissuesDraft ? 'Reemissão de rascunho' : 'Versão primária'}</td>
+          <td><WorkspaceBadge tone={b.status === 'PUBLICADO' ? 'green' : b.status === 'EM_REVISAO' ? 'amber' : 'neutral'}>{bulletinStatus[b.status] ?? b.status}</WorkspaceBadge></td>
           <td><div className="operation-actions">
-            <button onClick={() => void run(async () => {
+            <a href={API + '/boletins/' + b.id + '/documento/pdf'}>Ver documento / PDF</a>
+            {openView && <button type="button" className="workspace-link" onClick={() => openView('padroes', b.id)}>Memória</button>}
+            {openView && ['EM_REVISAO', 'APROVADO'].includes(b.status) && <button type="button" className="workspace-link"
+              onClick={() => openView('checklist', b.id)}>Checklist</button>}
+            <button type="button" className="workspace-link" onClick={() => void run(async () => {
               const bulletin = await request<Bulletin>('/boletins/' + b.id)
               setSelected(bulletin)
               setChecklist(bulletin.checklist ?? emptyChecklist)
             }, '')}>Conferir</button>
-            {['PUBLICADO', 'EM_REVISAO', 'APROVADO', 'EM_CORRECAO'].includes(b.status) && <button onClick={() => {
-              setRevises(b); setEnd(b.end); setKind(b.type ?? 'SEMANAL'); setTown(String(b.municipalityId ?? '')); setPeriods({}); setPreparationDate(undefined)
+            {['PUBLICADO', 'EM_REVISAO', 'APROVADO', 'EM_CORRECAO'].includes(b.status) && <button className="workspace-link" onClick={() => {
+              setShowForm(true); setRevises(b); setEnd(b.end); setKind(b.type ?? 'SEMANAL'); setTown(String(b.municipalityId ?? '')); setPeriods({})
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}>Reemitir</button>}
           </div></td></tr>} />
-    </Panel>
+    </section>
     {selected && <Panel title={selected.code + ' · Versão ' + selected.revision}>
       <p>{bulletinTypes[selected.type ?? 'SEMANAL']}{selected.generatedBy && ' · Solicitante ' + selected.generatedBy}</p>
       <ul>{[
@@ -197,4 +217,19 @@ export function Bulletins({ session, revision, run }: PanelProps) {
       </table></div>
     </Panel>}
   </>
+}
+
+function PreparationCards({ category, date, revision, openView }: { category: 'improprios' | 'novos'; date: string; revision: number; openView?: (id: string) => void }) {
+  const list = usePage<PreparationPoint>('/boletins/preparacao?referencia=' + (date || priorSunday()) + '&categoria=' + category, revision)
+  const unsuitable = category === 'improprios'
+  return <section className="operation-panel workspace-filter-panel workspace-preparation">
+    <WorkspacePanelTitle title={unsuitable ? 'Pontos incondicionalmente impróprios (vínculo vigente)' : 'Pontos novos (sem participação em boletim publicado)'} />
+    <Listing list={list} empty="Nenhum ponto nesta condição." columns={[]} render={() => null} cards={(row) =>
+      <li key={row.code} className="workspace-card workspace-heading-row"><div><h3>{row.code} · {row.municipality} / {row.beach}</h3>
+        {row.unconditionallyUnsuitable && unsuitable && <p>{row.unconditionallyUnsuitable.reason} · Início {dateLabel(row.unconditionallyUnsuitable.start)}</p>}
+        <small>{row.frequency} · {row.sampleCount} data(s) de coleta</small></div>
+        {openView && <button type="button" className="workspace-action" onClick={() => openView(unsuitable ? 'cadastros' : 'padroes')}>
+          {unsuitable ? 'Conferir vínculo' : 'Ver cálculos'}</button>}
+      </li>} />
+  </section>
 }
