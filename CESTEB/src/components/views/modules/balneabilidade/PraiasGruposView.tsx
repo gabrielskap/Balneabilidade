@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { BrButton, BrTag, BrModal, BrInput, BrSelect } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { ModalVincularGrupo } from './modals/ModalVincularGrupo';
 import type { PraiaDicionario, GrupoFuncional, VinculoPontoGrupo } from '../../../../types/balneabilidade';
 

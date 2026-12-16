@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { BrModal, BrButton, BrSelect, BrInput, BrTag } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 import type { TipoBoletim } from '../../../../../types/balneabilidade';
 
 const TIPO_LABEL: Record<TipoBoletim, string> = {

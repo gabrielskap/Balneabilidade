@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BrModal, BrButton, BrInput, BrSelect } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 
 interface ModalNovaImportacaoProps {
   isOpen: boolean;

@@ -215,13 +215,14 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         return updated;
     }, token);
 
-    public Task<AnnualResult[]> Annual(int year, CancellationToken token)
+    public Task<AnnualResult[]> Annual(int year, CancellationToken token, Func<Point, bool>? filter = null)
     {
         if (year < 1900 || year > Today.Year) throw new WorkflowException("Informe um ano válido.");
         return store.Read(state =>
         {
             var samples = Approved(state).Where(s => s.CollectedOn.Year == year).ToLookup(s => s.PointCode);
-            return state.Points.OrderBy(p => p.Code).Select(p => who.Calculate(p, year, samples[p.Code])).ToArray();
+            return state.Points.Where(p => filter is null || filter(p)).OrderBy(p => p.Code)
+                .Select(p => who.Calculate(p, year, samples[p.Code])).ToArray();
         }, token);
     }
 

@@ -30,6 +30,25 @@ npm.cmd run dev --prefix CESTEB -- --host 127.0.0.1
 
 Para executar com Docker, copie .env.example para .env, defina as senhas e execute docker compose up --build. Abra [o portal no Docker](http://127.0.0.1:8080/). A composição é de desenvolvimento e publica o portal apenas na interface local da máquina.
 
+## OpenAPI e consultas
+
+O [Swagger UI local](http://127.0.0.1:5173/api/swagger/index.html) e o [documento OpenAPI](http://127.0.0.1:5173/api/openapi/v1.json) ficam disponíveis em `Development`, `Staging` e `Homologacao`. No Docker, use a porta publicada pelo Compose. A interface obtém o token CSRF da sessão para requisições de escrita na mesma origem. O login de demonstração permanece disponível em `Development`.
+
+Em homologação e produção, publique a aplicação via HTTPS. Quando o proxy termina o TLS, configure o IP do proxy imediatamente à frente da API em `Balneabilidade__Proxy__KnownProxies__0`. Para cada proxy confiável adicional, use um índice diferente. A API usa `X-Forwarded-Proto` e `X-Forwarded-For` apenas das origens configuradas. [Cabeçalhos encaminhados no ASP.NET Core](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-8.0)
+
+As consultas paginadas retornam `page`, `pageSize`, `hasNext` e `items`. O padrão é página 1 com 25 itens. Use `pageSize` entre 1 e 100. Clientes que consumiam listas diretas de cadastros, resultados, preparação, tipos de coleta e consolidados devem ler `items` e seguir `hasNext`. A aplicação web já usa esse formato.
+
+| Consulta | Filtros |
+| --- | --- |
+| Pontos, bandeiras e consolidados anuais | `municipio` por nome ou ID, `praia` por nome ou ID, `ponto` por código. Pontos também aceitam `busca`. Consolidados usam o ano indicado na rota. |
+| Resultados e duplicidades | Município, praia, ponto e datas de coleta em `de` e `ate`. Resultados também aceitam `origem`. |
+| Lotes e inconsistências | Município, praia, ponto e datas de entrada do lote em `de` e `ate`, no horário de São Paulo. A localização em inconsistências seleciona os lotes relacionados. |
+| Boletins internos e histórico público em `/publico/boletins` | Município, praia, ponto, `tipo` e datas de referência em `de` e `ate`. O histórico público inclui somente boletins publicados. |
+| Cadastros | `busca` pelos campos principais. Praias, laboratórios e destinatários aceitam o ID em `municipio`. Grupos e critérios aceitam datas de vigência em `de` e `ate`. |
+| Auditoria e avisos | Filtros de usuário, funcionalidade, ação ou assunto conforme a consulta, com `de` e `ate` como data, hora e fuso. |
+
+Datas sem hora usam o formato `AAAA-MM-DD` e incluem os dois extremos. Por exemplo, `GET /api/v1/balneabilidade/publico/boletins?municipio=Santos&de=2026-01-01&ate=2026-12-31&page=1&pageSize=10`.
+
 ## Fluxo semanal
 
 1. Em **Cadastros**, registre a praia e o grupo inicial. Depois cadastre o ponto ativo, com número InfoÁguas, município, praia, coordenadas e vigência do vínculo.
@@ -57,6 +76,8 @@ node scripts/verificar-fluxo.mjs
 ~~~
 
 O teste grava pontos, amostras e boletins fictícios. BAL_API_URL pode indicar outro endereço da API de teste, incluindo o prefixo /api/v1/balneabilidade. Para validar os builds, execute dotnet build server/Web.Api e npm.cmd run build --prefix CESTEB.
+
+Use `dotnet test server/Domain.Tests` para verificar o motor de classificação. Para validar a composição Linux, execute `pwsh -File scripts/verificar-docker.ps1` com um Docker Engine ativo e Node.js 24. O script valida a configuração, constrói as imagens, verifica o proxy e o OpenAPI, executa os fluxos de teste e confirma que o boletim permanece disponível após reiniciar a API. Usa projeto e volume temporários e libera os recursos ao terminar. Se a porta 18080 estiver em uso, informe outra com `-Porta`.
 
 ## Referências e pendências de homologação
 

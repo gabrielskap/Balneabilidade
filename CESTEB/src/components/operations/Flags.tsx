@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { request, type Flag, type Session } from '../../api/balneabilidade'
 import { Listing, Panel, type PanelProps, type Run } from './Panels'
-import { usePage } from './useRows'
+import QueryFilters from './QueryFilters'
+import { locationFields } from './queryFields'
+import { useFilteredPage } from './useRows'
 
 function FlagRow({ flag, run, session }: { flag: Flag; run: Run; session: Session }) {
   const [value, setValue] = useState(flag.installed || '')
@@ -21,8 +23,9 @@ function FlagRow({ flag, run, session }: { flag: Flag; run: Run; session: Sessio
 }
 
 export function Flags({ session, revision, run }: PanelProps) {
-  const list = usePage<Flag>('/bandeiras', revision)
+  const { list, applyFilters } = useFilteredPage<Flag>('/bandeiras', revision)
   return <Panel title="Sinalização do boletim vigente">
+    <QueryFilters fields={locationFields} onApply={applyFilters} />
     <Listing list={list} columns={['Ponto', 'Bandeira prevista', 'Bandeira em campo', 'Atualização']} empty="Nenhuma bandeira prevista no boletim vigente."
       render={(flag) => <FlagRow key={flag.pointCode + (flag.updatedAt ?? '')} flag={flag} run={run} session={session} />} />
   </Panel>

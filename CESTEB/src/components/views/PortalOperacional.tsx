@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { bulletinFile, dateLabel, timeLabel, type PortalData } from "../../api/balneabilidade";
+import { bulletinFile, dateLabel, timeLabel, type BulletinRef, type PortalData } from "../../api/balneabilidade";
+import { Pagination } from "../operations/Panels";
+import QueryFilters from "../operations/QueryFilters";
+import { monitoringFilters } from "../operations/queryFields";
+import { useFilteredPage } from "../operations/useRows";
 import PortalLayout from "./PortalLayout";
 
 export default function PortalOperacional({ data }: { data: PortalData }) {
@@ -15,15 +19,20 @@ export default function PortalOperacional({ data }: { data: PortalData }) {
       periodo: dateLabel(bulletin.ownPeriod?.start ?? start) + " a " + dateLabel(bulletin.ownPeriod?.end ?? bulletin.end),
       tipo: bulletin.type === 'CONVENIADO' ? 'MUNICIPIO_CONVENIADO' : bulletin.type === 'EMERGENCIAL' ? 'EMERGENCIAL' : 'SEMANAL',
       revisaoNumero: bulletin.revision, dataPublicacao: timeLabel(bulletin.publishedAt) } : null}>
-      <BulletinHistory history={data.history} />
+      <BulletinHistory />
     </PortalLayout>;
 }
 
-function BulletinHistory({ history }: { history: PortalData['history'] }) {
+function BulletinHistory() {
+  const { list, applyFilters } = useFilteredPage<BulletinRef>('/publico/boletins');
+  const history = list.data?.items;
   return (
     <section aria-labelledby="historico-titulo" className="bg-gov-pure-0 border border-gov-border rounded-gov-md p-6 shadow-gov-sm self-start">
       <h2 id="historico-titulo" className="text-gov-xl font-heading font-bold text-gov-background-dark">Histórico de boletins</h2>
-      {history.length === 0 ? <p className="mt-3 text-sm text-gov-text-muted">Os boletins publicados estarão disponíveis aqui.</p> : (
+      <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
+      {list.error ? <p role="alert" className="operation-error">{list.error}</p> :
+        !history ? <p role="status">Carregando boletins…</p> :
+        history.length === 0 ? <p className="mt-3 text-sm text-gov-text-muted">Nenhum boletim publicado encontrado.</p> : (
         <ul className="mt-3 divide-y divide-gov-border">
           {history.map((item) => <li key={item.id} className="py-3 flex flex-wrap justify-between gap-2">
             <span><strong>{dateLabel(item.end)}</strong><span className="block text-sm">{item.code} · Versão {item.revision}</span></span>
@@ -33,6 +42,7 @@ function BulletinHistory({ history }: { history: PortalData['history'] }) {
           </li>)}
         </ul>
       )}
+      {list.data && <Pagination page={list.page} hasNext={list.data.hasNext} setPage={list.setPage} />}
     </section>
   );
 }

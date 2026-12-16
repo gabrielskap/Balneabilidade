@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { dateLabel, priorSunday, request, today, type Bulletin, type BulletinPeriod, type BulletinSummary, type Checklist } from '../../api/balneabilidade'
 import StatusTag from '../common/StatusTag'
 import { Listing, Panel, type PanelProps } from './Panels'
-import { usePage } from './useRows'
+import QueryFilters from './QueryFilters'
+import { monitoringFilters } from './queryFields'
+import { useFilteredPage, useOptions, usePage } from './useRows'
 
 const bulletinStatus: Record<string, string> = {
   EM_REVISAO: 'Em revisão', APROVADO: 'Aprovado', PUBLICADO: 'Publicado', DESCARTADO: 'Descartado', SUBSTITUIDO: 'Substituído',
@@ -15,29 +17,28 @@ const checklistFields: Record<keyof Checklist, string> = {
   readyForPortal: 'Pontos e período conferidos para publicação',
 }
 const emptyChecklist: Checklist = { samplesChecked: false, classificationsChecked: false, readyForPortal: false }
+type PreparationPoint = {
+  code: string; beach: string; municipality: string; frequency: string; sampleCount: number
+  previouslyPublished: boolean; newPoint: boolean; unconditionallyUnsuitable?: { reason?: string; start: string; end?: string }
+}
 
 export function Bulletins({ session, revision, run }: PanelProps) {
   const [end, setEnd] = useState(priorSunday)
   const [kind, setKind] = useState('SEMANAL')
   const [town, setTown] = useState('')
-  const [towns, setTowns] = useState<{ id: number; name: string; active: boolean; partner: boolean }[]>([])
+  const { rows: towns = [], error: townsError } = useOptions<{ id: number; name: string; active: boolean; partner: boolean }>('/cadastros/municipios')
   const [selected, setSelected] = useState<Bulletin>()
   const [checklist, setChecklist] = useState<Checklist>(emptyChecklist)
   const [revises, setRevises] = useState<BulletinSummary>()
   const [reason, setReason] = useState('')
   const [occurPoint, setOccurPoint] = useState('')
   const [occurReason, setOccurReason] = useState('')
-  const [prep, setPrep] = useState<{ date: string; rows: { code: string; beach: string; municipality: string; frequency: string; sampleCount: number;
-    previouslyPublished: boolean; newPoint: boolean; unconditionallyUnsuitable?: { reason?: string; start: string; end?: string } }[] }>()
+  const [preparationDate, setPreparationDate] = useState<string>()
   const [periods, setPeriods] = useState<Record<string, BulletinPeriod>>({})
-  const list = usePage<BulletinSummary>('/boletins', revision)
+  const { list, applyFilters } = useFilteredPage<BulletinSummary>('/boletins', revision)
+  const preparation = usePage<PreparationPoint>(preparationDate ? '/boletins/preparacao?referencia=' + preparationDate : null, revision)
   const csrf = session.csrfToken
   const canPublish = session.permissions.includes('BAL_PUBLICAR')
-  useEffect(() => {
-    const controller = new AbortController()
-    request<typeof towns>('/cadastros/municipios', { signal: controller.signal }).then(setTowns).catch(() => {})
-    return () => controller.abort()
-  }, [])
   function generate(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
@@ -66,13 +67,14 @@ export function Bulletins({ session, revision, run }: PanelProps) {
     <Panel title={revises ? 'Reemitir ' + revises.code : 'Gerar boletim'}>
       <form className="operation-grid" onSubmit={generate}>
         <label>Tipo de boletim<select disabled={!!revises} value={kind} onChange={(e) => {
-          setKind(e.target.value); setEnd(e.target.value === 'EMERGENCIAL' ? today() : priorSunday()); setPeriods({})
+          setKind(e.target.value); setEnd(e.target.value === 'EMERGENCIAL' ? today() : priorSunday()); setPeriods({}); setPreparationDate(undefined)
         }}>{Object.entries(bulletinTypes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
         {kind === 'CONVENIADO' && <label>Município conveniado<select disabled={!!revises} required value={town} onChange={(e) => setTown(e.target.value)}>
           <option value="">Selecione</option>{towns.filter((m) => m.active && m.partner).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select></label>}
+        {kind === 'CONVENIADO' && townsError && <p role="alert" className="operation-error">{townsError}</p>}
         <label>Data final da janela de coleta<input type="date" required max={today()} value={end}
-          readOnly={!!revises} onChange={(e) => { setEnd(e.target.value); setPrep(undefined) }} /></label>
+          readOnly={!!revises} onChange={(e) => { setEnd(e.target.value); setPreparationDate(undefined) }} /></label>
         <label>{revises ? 'Justificativa da reemissão' : 'Motivo da geração'}<input required={revises?.status === 'PUBLICADO'} maxLength={240} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <details className="operation-wide">
           <summary>Períodos por origem de coleta</summary>
@@ -103,18 +105,18 @@ export function Bulletins({ session, revision, run }: PanelProps) {
       </details>
     </Panel>
     <Panel title="Preparação do boletim">
-      <button onClick={() => void run(async () => setPrep({ date: end, rows: await request('/boletins/preparacao?referencia=' + end) }), '')}
+      <button type="button" onClick={() => { preparation.setPage(1); setPreparationDate(end) }}
         disabled={!end}>Conferir pontos novos e incondicionalmente impróprios</button>
-      {prep && (prep.rows.length === 0 ? <p>Nenhum ponto encontrado para a referência de {dateLabel(prep.date)}.</p> :
-        <div className="operation-table"><table><thead><tr>
-          {['Ponto', 'Periodicidade', 'Coletas', 'Publicação anterior', 'Condição e vigência'].map((label) => <th key={label} scope="col">{label}</th>)}
-        </tr></thead><tbody>{prep.rows.map((row) => <tr key={row.code}><td>{row.code} · {row.beach} · {row.municipality}</td>
+      {preparationDate && <Listing list={preparation} empty={'Nenhum ponto encontrado para a referência de ' + dateLabel(preparationDate) + '.'}
+        columns={['Ponto', 'Periodicidade', 'Coletas', 'Publicação anterior', 'Condição e vigência']}
+        render={(row) => <tr key={row.code}><td>{row.code} · {row.beach} · {row.municipality}</td>
           <td>{row.frequency}</td><td>{row.sampleCount}</td><td>{row.previouslyPublished ? 'Sim' : 'Não'}</td>
           <td>{row.newPoint && 'Ponto novo'}{row.unconditionallyUnsuitable && <div>Incondicionalmente Impróprio · {dateLabel(row.unconditionallyUnsuitable.start)}
             {row.unconditionallyUnsuitable.end && ' a ' + dateLabel(row.unconditionallyUnsuitable.end)} · {row.unconditionallyUnsuitable.reason}
-          </div>}</td></tr>)}</tbody></table></div>)}
+          </div>}</td></tr>} />}
     </Panel>
     <Panel title="Boletins">
+      <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
       <Listing list={list} columns={['Boletim', 'Data de referência', 'Versão', 'Situação', 'Ações']} empty="Nenhum boletim gerado."
         render={(b) => <tr key={b.id}><td>{b.code}</td><td>{dateLabel(b.end)}</td><td>{b.revision}</td><td>{bulletinStatus[b.status] ?? b.status}</td>
           <td><div className="operation-actions">
@@ -124,7 +126,7 @@ export function Bulletins({ session, revision, run }: PanelProps) {
               setChecklist(bulletin.checklist ?? emptyChecklist)
             }, '')}>Conferir</button>
             {['PUBLICADO', 'EM_REVISAO', 'APROVADO', 'EM_CORRECAO'].includes(b.status) && <button onClick={() => {
-              setRevises(b); setEnd(b.end); setKind(b.type ?? 'SEMANAL'); setTown(String(b.municipalityId ?? '')); setPeriods({})
+              setRevises(b); setEnd(b.end); setKind(b.type ?? 'SEMANAL'); setTown(String(b.municipalityId ?? '')); setPeriods({}); setPreparationDate(undefined)
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}>Reemitir</button>}
           </div></td></tr>} />

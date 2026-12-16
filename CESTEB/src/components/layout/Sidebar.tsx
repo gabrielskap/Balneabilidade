@@ -1,6 +1,6 @@
 import React from "react";
 import BrTag from "../common/dsgov/BrTag";
-import { useBalneabilidade } from "../../context/BalneabilidadeContext";
+import { useBalneabilidade } from "../../context/useBalneabilidade";
 
 const PERFIL_LABEL_CURTO: Record<string, string> = {
   CETESB: "CETESB",

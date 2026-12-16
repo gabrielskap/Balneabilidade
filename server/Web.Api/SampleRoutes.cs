@@ -1,18 +1,30 @@
 using System.Security.Claims;
 using Balneabilidade.Application;
+using Balneabilidade.Domain;
 
 internal static class SampleRoutes
 {
     public static void MapSampleRecords(this RouteGroupBuilder api, IConfiguration configuration)
     {
-        var results = api.MapGroup("/resultados").RequireAuthorization("BAL_IMPORTAR");
-        results.MapGet("", (IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) => store.Read(s =>
-            SampleRecords.Current(s).Where(r => CanRead(r, user, configuration)).OrderByDescending(r => r.EnteredAt)
-                .Select(View).ToArray(), ct));
-        results.MapGet("/tipos-coleta", () => SampleRecords.CollectionTypes);
-        results.MapGet("/laboratorios", (IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) => store.Read(s =>
-            s.Laboratories.Where(l => l.Active == true && (user.HasClaim("func", "BAL_OPERAR") || LabId(configuration) == l.Id))
-                .Select(l => new { l.Id, l.Name }).ToArray(), ct));
+        var results = api.MapGroup("/resultados").RequireAuthorization("BAL_IMPORTAR").WithTags("Resultados");
+        results.MapGet("", ([AsParameters] PageQuery page, [AsParameters] LocationQuery location, [AsParameters] PeriodQuery period,
+            string? origem, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            period.Validate();
+            return store.Read(s =>
+            {
+                var codes = location.MatchingCodes(s.Points);
+                return page.Read(SampleRecords.Current(s).Where(r => CanRead(r, user, configuration) &&
+                    Matches(r, location, period, codes) && EndpointSupport.Contains(r.Origin, origem))
+                    .OrderByDescending(r => r.EnteredAt).ThenBy(r => r.Id).Select(View));
+            }, ct);
+        });
+        results.MapGet("/tipos-coleta", ([AsParameters] PageQuery page, string? busca) => page.Read(SampleRecords.CollectionTypes
+            .Where(t => EndpointSupport.Contains(t.Name, busca)).OrderBy(t => t.Code)));
+        results.MapGet("/laboratorios", ([AsParameters] PageQuery page, string? busca, IOfficeStore store,
+            ClaimsPrincipal user, CancellationToken ct) => store.Read(s => page.Read(s.Laboratories
+            .Where(l => l.Active == true && (user.HasClaim("func", "BAL_OPERAR") || LabId(configuration) == l.Id)
+                && EndpointSupport.Contains(l.Name, busca)).OrderBy(l => l.Name).ThenBy(l => l.Id).Select(l => new LaboratoryOption(l.Id, l.Name))), ct));
         results.MapPost("/manual", async (ResultEntry input, SampleRecords records, ClaimsPrincipal user, CancellationToken ct) =>
             View(await records.Add(SampleRecords.Manual, input, EndpointSupport.Actor(user), null, ct))).RequireAuthorization("BAL_OPERAR");
         results.MapPost("/conveniado", async (ResultEntry input, SampleRecords records, ClaimsPrincipal user, CancellationToken ct) =>
@@ -26,42 +38,40 @@ internal static class SampleRoutes
             store.Read<IResult>(s => s.LaboratoryResults.SingleOrDefault(r => r.Id == id && CanRead(r, user, configuration)) is { } result &&
                 index >= 0 && index < result.Files.Length
                 ? Results.File(Convert.FromBase64String(result.Files[index].Base64), "application/pdf", result.Files[index].Name)
-                : Results.NotFound(), ct));
-        results.MapGet("/duplicidades", (IOfficeStore store, CancellationToken ct) => store.Read(s => SampleRecords.Comparisons(s)
-            .Where(g => SampleRecords.HasDistinctResults(g)).Select(g => new { g.Key, Results = g.Select(View).ToArray(),
-                Selected = SampleRecords.Preferred(g)?.Id }).ToArray(), ct)).RequireAuthorization("BAL_OPERAR");
-        var imports = api.MapGroup("/importacao").RequireAuthorization("BAL_OPERAR");
-        imports.MapGet("/catalogo", () => new[]
+                : Results.NotFound(), ct)).Produces(StatusCodes.Status200OK, typeof(byte[]), "application/pdf").Produces(404);
+        results.MapGet("/duplicidades", ([AsParameters] PageQuery page, [AsParameters] LocationQuery location,
+            [AsParameters] PeriodQuery period, IOfficeStore store, CancellationToken ct) =>
         {
-            new { Code = "CSV-FORMATO", Stage = "Carga", Description = "Estrutura ou quantidade de colunas inválida",
-                Reprocess = "Corrigir arquivo", Note = "Enviar novo lote com o cabeçalho e os campos no formato esperado." },
-            new { Code = "CSV-DOMINIO", Stage = "Consistência", Description = "Ponto, data, parâmetro, unidade ou resultado inválido",
-                Reprocess = "Corrigir registro", Note = "Conferir as referências e valores. O arquivo recebido permanece no lote." },
-            new { Code = "CSV-DUPLICADO", Stage = "Consistência", Description = "Identificador de resultado duplicado",
-                Reprocess = "Conferir duplicidade", Note = "Conferir o resultado já aprovado e tratar a correção pela operação específica." },
-            new { Code = "AUTOLAB-UNIDADE", Stage = "Conversão", Description = "Inconsistência na conversão da unidade",
-                Reprocess = "Revisar regras de conversão", Note = "A unidade exige um único fator ativo com destino padrão." },
-            new { Code = "AUTOLAB-DOMINIO", Stage = "Consistência", Description = "Identificação ou valor incompatível",
-                Reprocess = "Corrigir arquivo", Note = "Conferir referências e campos do arquivo local." },
-            new { Code = "AUTOLAB-DUPLICADO", Stage = "Consistência", Description = "Identificador da origem duplicado",
-                Reprocess = "Conferir identificador", Note = "O mesmo registro externo só pode ser promovido uma vez." },
-        });
-        imports.MapGet("/inconsistencias", (IOfficeStore store, CancellationToken ct) => store.Read(s => s.Batches
-            .OrderByDescending(b => b.CreatedAt).SelectMany(b => b.IssueDetails is { } details
-                ? details.Select(issue => new { b.Id, b.CreatedAt, Number = issue.Row, issue.Stage,
-                    Reprocess = issue.Code, issue.Message })
-                : b.Issues.Select((message, index) => new { b.Id, b.CreatedAt, Number = index + 1,
-                    Stage = message.Contains("formato CSV") || message.Contains("colunas") ? "Carga" : "Consistência",
-                    Reprocess = message.Contains("duplicado") ? "Conferir duplicidade" : "Corrigir e enviar novo lote",
-                    Message = message })).ToArray(), ct));
+            period.Validate();
+            return store.Read(s =>
+            {
+                var codes = location.MatchingCodes(s.Points);
+                return page.Read(SampleRecords.Comparisons(s).Where(g => SampleRecords.HasDistinctResults(g) &&
+                    g.Any(r => Matches(r, location, period, codes))).OrderByDescending(g => g.Key.CollectedAt)
+                    .ThenBy(g => g.Key.PointCode).ThenBy(g => g.Key.SampleCode).ThenBy(g => g.Key.ReportCode).ThenBy(g => g.Key.Indicator)
+                    .Select(g => new DuplicateView(new(g.Key.PointCode, g.Key.SampleCode, g.Key.ReportCode, g.Key.CollectedAt,
+                        g.Key.Indicator), g.Select(View).ToArray(), SampleRecords.Preferred(g)?.Id)));
+            }, ct);
+        }).RequireAuthorization("BAL_OPERAR");
     }
+
+    private static bool Matches(LaboratoryResult row, LocationQuery location, PeriodQuery period, HashSet<string>? codes) =>
+        location.MatchesCode(row.Sample.PointCode) && (codes is null || codes.Contains(row.Sample.PointCode)) &&
+        period.Includes(row.Sample.CollectedOn);
 
     private static Guid? LabId(IConfiguration configuration) =>
         Guid.TryParse(configuration["Balneabilidade:Local:LaboratorioId"], out var id) ? id : null;
     private static bool CanRead(LaboratoryResult result, ClaimsPrincipal user, IConfiguration configuration) =>
         user.HasClaim("func", "BAL_OPERAR") || result.Origin == SampleRecords.Partner &&
             LabId(configuration) is { } id && result.LaboratoryId == id;
-    private static object View(LaboratoryResult row) => new { row.Id, row.SeriesId, row.Supersedes, row.Origin, row.Sample,
-        row.CollectedAt, row.EnteredAt, row.SampleCode, row.ReportCode, row.ServiceOrder, row.CollectionType,
-        Files = row.Files.Select(f => f.Name).ToArray(), row.Reason, row.SourceId, row.ReferenceSunday };
+    private static SampleView View(LaboratoryResult r) => new(r.Id, r.SeriesId, r.Supersedes, r.Origin, r.Sample,
+        r.CollectedAt, r.EnteredAt, r.SampleCode, r.ReportCode, r.ServiceOrder, r.CollectionType,
+        r.Files.Select(f => f.Name).ToArray(), r.Reason, r.SourceId, r.ReferenceSunday);
+
+    private sealed record LaboratoryOption(Guid Id, string Name);
+    private sealed record DuplicateKey(string PointCode, string SampleCode, string ReportCode, DateTimeOffset CollectedAt, string Indicator);
+    private sealed record DuplicateView(DuplicateKey Key, SampleView[] Results, Guid? Selected);
+    private sealed record SampleView(Guid Id, Guid SeriesId, Guid? Supersedes, string Origin, Sample Sample,
+        DateTimeOffset CollectedAt, DateTimeOffset EnteredAt, string SampleCode, string ReportCode, string? ServiceOrder, int? CollectionType,
+        string[] Files, string? Reason, string? SourceId, DateOnly? ReferenceSunday);
 }

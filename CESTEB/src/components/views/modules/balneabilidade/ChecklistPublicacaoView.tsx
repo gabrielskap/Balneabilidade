@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BrButton, BrTag, BrSelect, BrInput, BrModal } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 
 const TIPO_LABEL: Record<string, string> = {
   SEMANAL: 'Semanal',
@@ -61,14 +61,14 @@ export const ChecklistPublicacaoView: React.FC = () => {
     (i) => i.anteriorAPublicacao && i.bloqueante && i.ordem !== 6 && i.status !== 'OK'
   );
 
-  const handleConfirmarAgendamento = () => {
+  const handleConfirmarAgendamento = (agora: number) => {
     setAgendarErro(null);
     const d = parseDataHora(dataProgramada);
     if (!d) {
       setAgendarErro('Informe uma data e hora válidas no formato DD/MM/AAAA HH:MM.');
       return;
     }
-    if (d.getTime() <= Date.now()) {
+    if (d.getTime() <= agora) {
       setAgendarErro('A publicação programada deve ser em data e hora futuras.');
       return;
     }
@@ -295,7 +295,7 @@ export const ChecklistPublicacaoView: React.FC = () => {
             <BrButton
               variant="primary"
               density="small"
-              onClick={handleConfirmarAgendamento}
+              onClick={() => handleConfirmarAgendamento(Date.now())}
             >
               Confirmar agendamento
             </BrButton>

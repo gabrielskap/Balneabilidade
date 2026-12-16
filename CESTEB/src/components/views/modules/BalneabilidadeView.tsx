@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import GovMessage from '../../common/GovMessage';
-import { useBalneabilidade } from '../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../context/useBalneabilidade';
 import type { SubRotaBalneabilidade } from '../../../types/balneabilidade';
 
 import { VisaoGeralView } from './balneabilidade/VisaoGeralView';

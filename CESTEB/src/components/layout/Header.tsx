@@ -3,7 +3,7 @@ import BrButton from "../common/dsgov/BrButton";
 import BrDivider from "../common/dsgov/BrDivider";
 import BrModal from "../common/dsgov/BrModal";
 import BrTag from "../common/dsgov/BrTag";
-import { useBalneabilidade } from "../../context/BalneabilidadeContext";
+import { useBalneabilidade } from "../../context/useBalneabilidade";
 import type { PerfilUsuario } from "../../types/balneabilidade";
 import type { ActiveTab } from "./Sidebar";
 

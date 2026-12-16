@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { dateLabel, request, today, type Session } from '../../api/balneabilidade'
 import { FieldInput } from './FieldInput'
+import { Listing } from './Panels'
+import QueryFilters, { type QueryField } from './QueryFilters'
+import { periodFields } from './queryFields'
 import { catalogBase, confirmDiscard, contactCatalogs, criterionCatalogs, registryCatalogs, type Catalog, type Field, type Town, type Value } from './registryCatalogs'
-import { useRows } from './useRows'
+import { useFilteredPage, useOptions } from './useRows'
 
 type Form = Record<string, Value>
 type Row = Form & { id: string }
@@ -18,12 +21,11 @@ function display(field: Field, value: Value | undefined): string {
 function CatalogPanel({ catalog, session }: { catalog: Catalog; session: Session }) {
   const [edit, setEdit] = useState<{ id?: string; initial: Form; values: Form }>()
   const [version, setVersion] = useState(0)
-  const [search, setSearch] = useState('')
   const [message, setMessage] = useState({ error: '', success: '' })
   const [busy, setBusy] = useState(false)
-  const { rows, error } = useRows<Row[]>(catalogBase + catalog.route, version)
-  const filtering = search.trim().toLocaleLowerCase()
-  const filtered = rows?.filter((row) => catalog.fields.some((field) => display(field, row[field.key]).toLocaleLowerCase().includes(filtering)))
+  const { list, applyFilters } = useFilteredPage<Row>(catalogBase + catalog.route, version)
+  const filters: QueryField[] = [{ name: 'busca', label: 'Buscar na consulta', type: 'search' }]
+  if (catalog.route === 'grupos' || catalog.route.startsWith('criterios/')) filters.push(...periodFields)
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!edit) return
@@ -67,18 +69,13 @@ function CatalogPanel({ catalog, session }: { catalog: Catalog; session: Session
       {catalog.note && <p>{catalog.note}</p>}
       <div className="operation-actions">
         {!catalog.readOnly && !catalog.editOnly && !edit && <button className="primary" onClick={() => setEdit({ initial: {}, values: {} })}>Novo</button>}
-        <label>Buscar na consulta<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
       </div>
-      {error ? <p role="alert" className="operation-error">{error}</p> : !filtered ? <p role="status">Carregando…</p> :
-        filtered.length === 0 ? <p>Nenhum registro encontrado.</p> :
-          <div className="operation-table"><table>
-            <thead><tr>{catalog.fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}
-              {!catalog.readOnly && <th scope="col">Ações</th>}</tr></thead>
-            <tbody>{filtered.map((row) => <tr key={row.id ?? String(row.code)}>
-              {catalog.fields.map((field) => <td key={field.key}>{display(field, row[field.key])}</td>)}
-              {!catalog.readOnly && <td><button disabled={!!edit} onClick={() => setEdit({ id: row.id, initial: row, values: row })}>Alterar</button></td>}
-            </tr>)}</tbody>
-          </table></div>}
+      <QueryFilters fields={filters} onApply={applyFilters} />
+      <Listing list={list} columns={[...catalog.fields.map((field) => field.label), ...(catalog.readOnly ? [] : ['Ações'])]}
+        empty="Nenhum registro encontrado." render={(row) => <tr key={row.id ?? String(row.code)}>
+          {catalog.fields.map((field) => <td key={field.key}>{display(field, row[field.key])}</td>)}
+          {!catalog.readOnly && <td><button disabled={!!edit} onClick={() => setEdit({ id: row.id, initial: row, values: row })}>Alterar</button></td>}
+        </tr>} />
     </section>
   </div>
 }
@@ -96,7 +93,7 @@ export function Criteria({ session }: { session: Session }) {
 }
 
 function TownCatalogs({ session, catalogs }: { session: Session; catalogs: (towns: Town[]) => Catalog[] }) {
-  const { rows, error } = useRows<Town[]>(catalogBase + 'municipios')
+  const { rows, error } = useOptions<Town>(catalogBase + 'municipios')
   if (error) return <p className="operation-error" role="alert">{error}</p>
   if (!rows) return <p role="status">Carregando referências…</p>
   return <CatalogTabs session={session} catalogs={catalogs(rows)} />

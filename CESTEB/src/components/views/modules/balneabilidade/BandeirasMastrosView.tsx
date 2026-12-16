@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BrButton, BrTag, BrModal, BrInput, BrSelect } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { ModalTrocaBandeira } from './modals/ModalTrocaBandeira';
 import type { EmpresaOperadora } from '../../../../types/balneabilidade';
 

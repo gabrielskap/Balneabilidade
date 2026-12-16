@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { BrModal, BrButton, BrSelect, BrInput, BrUpload, BrTag } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 
 const LABORATORIOS_CETESB = [
   'Laboratório de Microbiologia CETESB — São Paulo',
@@ -46,16 +46,19 @@ export const ModalResultadoManual: React.FC<ModalResultadoManualProps> = ({ isOp
   const [laudosPdf, setLaudosPdf] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setError(null);
-    setCodigoAmostra('');
-    setLaudoCodigo('');
-    setSinalResultado('');
-    setResultadoValor('');
-    setOrdemServico('');
-    setLaudosPdf([]);
-  }, [isOpen]);
+  const [estavaAberto, setEstavaAberto] = useState(isOpen);
+  if (estavaAberto !== isOpen) {
+    setEstavaAberto(isOpen);
+    if (isOpen) {
+      setError(null);
+      setCodigoAmostra('');
+      setLaudoCodigo('');
+      setSinalResultado('');
+      setResultadoValor('');
+      setOrdemServico('');
+      setLaudosPdf([]);
+    }
+  }
 
   const handleAddPdf = (files: FileList | null) => {
     if (!files) return;

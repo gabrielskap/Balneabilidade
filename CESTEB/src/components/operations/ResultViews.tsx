@@ -1,6 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { API, request, timeLabel, type Session } from '../../api/balneabilidade'
-import { useRows } from './useRows'
+import { Listing } from './Panels'
+import QueryFilters from './QueryFilters'
+import { monitoringFilters } from './queryFields'
+import { useFilteredPage, useOptions } from './useRows'
 
 type Result = {
   id: string; origin: string; sample: { pointCode: string; indicator: string; qualifier: string; value: number; unit: string; laboratory: string }
@@ -11,16 +14,6 @@ type TypeOption = { code: number; name: string }
 type Laboratory = { id: string; name: string }
 type Issue = { id: string; createdAt: string; number: number; stage: string; reprocess: string; message: string }
 type IssueType = { code: string; stage: string; reprocess: string; description: string; note: string }
-
-function Table<T>({ source, labels, row }: { source: { rows?: T[]; error?: string }; labels: string[]; row: (record: T) => ReactNode }) {
-  if (source.error) return <p className="operation-error" role="alert">{source.error}</p>
-  if (!source.rows) return <p role="status">Carregando…</p>
-  if (!source.rows.length) return <p>Nenhum registro encontrado.</p>
-  return <div className="operation-table"><table>
-    <thead><tr>{labels.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{source.rows.map(row)}</tbody>
-  </table></div>
-}
 
 async function pdfs(files: File[]) {
   if (files.length > 4 || files.reduce((sum, file) => sum + file.size, 0) > 900_000)
@@ -39,9 +32,9 @@ export function LaboratoryResults({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState({ success: '', error: '' })
   const [correction, setCorrection] = useState<Result>()
-  const results = useRows<Result[]>('/resultados', version)
-  const laboratories = useRows<Laboratory[]>('/resultados/laboratorios')
-  const types = useRows<TypeOption[]>('/resultados/tipos-coleta')
+  const results = useFilteredPage<Result>('/resultados', version)
+  const laboratories = useOptions<Laboratory>('/resultados/laboratorios')
+  const types = useOptions<TypeOption>('/resultados/tipos-coleta')
   const technician = session.permissions.includes('BAL_OPERAR')
   const partner = origin === 'conveniado'
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -117,7 +110,9 @@ export function LaboratoryResults({ session }: { session: Session }) {
       </fieldset></form>
     </section>}
     <section className="operation-panel"><h2>Resultados registrados</h2>
-      <Table source={results} labels={['Amostra e laudo', 'Ponto', 'Coleta', 'Laboratório e origem', 'Resultado', 'Ações']} row={(r) =>
+      <QueryFilters fields={monitoringFilters} onApply={results.applyFilters} />
+      <Listing list={results.list} empty="Nenhum resultado encontrado."
+        columns={['Amostra e laudo', 'Ponto', 'Coleta', 'Laboratório e origem', 'Resultado', 'Ações']} render={(r) =>
         <tr key={r.id}><td>{r.sampleCode} · {r.reportCode}</td><td>{r.sample.pointCode}</td><td>{timeLabel(r.collectedAt)}</td>
           <td>{r.sample.laboratory} · {r.origin}</td><td>{r.sample.indicator} {r.sample.qualifier}{r.sample.value} {r.sample.unit}</td>
           <td><div className="operation-actions">{r.files.map((name, index) =>
@@ -129,9 +124,10 @@ export function LaboratoryResults({ session }: { session: Session }) {
 }
 
 function DuplicateResults({ version }: { version: number }) {
-  const duplicates = useRows<Duplicate[]>('/resultados/duplicidades', version)
+  const { list, applyFilters } = useFilteredPage<Duplicate>('/resultados/duplicidades', version)
   return <section className="operation-panel"><h2>Comparação de duplicidades</h2>
-    <Table source={duplicates} labels={['Amostra', 'Ponto', 'Parâmetro', 'Comparação']} row={(item) =>
+    <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
+    <Listing list={list} empty="Nenhuma duplicidade encontrada." columns={['Amostra', 'Ponto', 'Parâmetro', 'Comparação']} render={(item) =>
       <tr key={item.results[0].id}><td>{item.key.sampleCode}</td><td>{item.key.pointCode}</td><td>{item.key.indicator}</td>
         <td><ul>{item.results.map((r) => <li key={r.id}>{r.origin} · {r.sample.qualifier}{r.sample.value} {r.sample.unit} · {timeLabel(r.enteredAt)}
           {item.selected === r.id && ' · Resultado considerado'}</li>)}</ul>
@@ -141,17 +137,28 @@ function DuplicateResults({ version }: { version: number }) {
 
 export function ImportReferences() {
   const [view, setView] = useState('catalogo')
-  const catalog = useRows<IssueType[]>('/importacao/catalogo')
-  const errors = useRows<Issue[]>('/importacao/inconsistencias')
-  const types = useRows<TypeOption[]>('/resultados/tipos-coleta')
+  const catalog = useFilteredPage<IssueType>('/importacao/catalogo')
+  const errors = useFilteredPage<Issue>('/importacao/inconsistencias')
+  const types = useFilteredPage<TypeOption>('/resultados/tipos-coleta')
+  const search = { name: 'busca', label: 'Buscar na consulta' }
   return <section className="operation-panel">
     <nav className="operation-actions" aria-label="Consultas de importação">
       {[['catalogo', 'Catálogo de inconsistências'], ['ocorrencias', 'Inconsistências dos lotes'], ['coleta', 'Tipos de coleta AutoLab']].map(([id, label]) =>
         <button key={id} aria-current={id === view ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>)}</nav>
-    {view === 'catalogo' && <Table source={catalog} labels={['Código', 'Etapa', 'Descrição', 'Reprocessamento', 'Observação']} row={(r) =>
-      <tr key={r.code}><td>{r.code}</td><td>{r.stage}</td><td>{r.description}</td><td>{r.reprocess}</td><td>{r.note}</td></tr>} />}
-    {view === 'ocorrencias' && <Table source={errors} labels={['Lote', 'Data', 'Etapa', 'Ocorrência', 'Reprocessamento']} row={(r) =>
-      <tr key={r.id + r.number}><td>{r.id}</td><td>{timeLabel(r.createdAt)}</td><td>{r.stage}</td><td>{r.message}</td><td>{r.reprocess}</td></tr>} />}
-    {view === 'coleta' && <Table source={types} labels={['Código', 'Descrição']} row={(r) => <tr key={r.code}><td>{r.code}</td><td>{r.name}</td></tr>} />}
+    {view === 'catalogo' && <>
+      <QueryFilters key={view} fields={[search]} onApply={catalog.applyFilters} />
+      <Listing list={catalog.list} empty="Nenhuma entrada encontrada." columns={['Código', 'Etapa', 'Descrição', 'Reprocessamento', 'Observação']} render={(r) =>
+        <tr key={r.code}><td>{r.code}</td><td>{r.stage}</td><td>{r.description}</td><td>{r.reprocess}</td><td>{r.note}</td></tr>} />
+    </>}
+    {view === 'ocorrencias' && <>
+      <QueryFilters key={view} fields={[...monitoringFilters, { name: 'etapa', label: 'Etapa' }, search]} onApply={errors.applyFilters} />
+      <Listing list={errors.list} empty="Nenhuma inconsistência encontrada." columns={['Lote', 'Data', 'Etapa', 'Ocorrência', 'Reprocessamento']} render={(r) =>
+        <tr key={r.id + r.number}><td>{r.id}</td><td>{timeLabel(r.createdAt)}</td><td>{r.stage}</td><td>{r.message}</td><td>{r.reprocess}</td></tr>} />
+    </>}
+    {view === 'coleta' && <>
+      <QueryFilters key={view} fields={[search]} onApply={types.applyFilters} />
+      <Listing list={types.list} empty="Nenhum tipo encontrado." columns={['Código', 'Descrição']}
+        render={(r) => <tr key={r.code}><td>{r.code}</td><td>{r.name}</td></tr>} />
+    </>}
   </section>
 }

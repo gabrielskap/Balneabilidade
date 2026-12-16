@@ -47,6 +47,17 @@ async function login(call, user, password) {
 }
 
 assert.equal((await anonymous('/publico/boletim')).bulletin, null, 'Use armazenamento de teste vazio.')
+const openApiResponse = await fetch(new URL('/api/openapi/v1.json', base))
+assert.equal(openApiResponse.status, 200)
+const openApi = await openApiResponse.json()
+assert.match(openApi.openapi, /^3\./)
+const documentedPoints = openApi.paths['/api/v1/balneabilidade/pontos'].get
+assert.deepEqual(documentedPoints.security, [{ Sessao: [] }])
+assert.ok(['page', 'pageSize', 'municipio', 'praia', 'ponto'].every((name) => documentedPoints.parameters.some((p) => p.name === name)))
+assert.ok(openApi.paths['/api/v1/balneabilidade/sessao'].post.security.some((scheme) => 'Csrf' in scheme))
+assert.equal((await fetch(new URL('/api/swagger/index.html', base))).status, 200)
+await anonymous('/publico/boletins?de=2025-02-01&ate=2025-01-01', { status: 400 })
+assert.equal((await anonymous('/publico/municipios?pageSize=1')).items.length, 1)
 await anonymous('/pontos', { status: 401 })
 await login(technician, 'tecnico', process.env.BalDemoTecnico)
 await login(laboratory, 'laboratorio', process.env.BalDemoLaboratorio)
@@ -63,7 +74,7 @@ await alteracao('grupos', group, { start: date(-59) }, 409)
 const special = await cadastro('grupos', { description: 'Especial', publish: false, sundayFromAutoLab: false, exclusive: true, start: date(-60) })
 const lab = await cadastro('laboratorios', { name: 'Laboratório Teste', municipalityId: 485, email: 'lab@example.test',
   phone: '(13) 3333-3333', collectionDays: [2, 5], agreement: 'Convênio de teste', active: true })
-assert.deepEqual((await technician('/cadastros/laboratorios'))[0].collectionDays, [2, 5])
+assert.deepEqual((await technician('/cadastros/laboratorios')).items[0].collectionDays, [2, 5])
 const op = await cadastro('operadores', { name: 'Operadora Teste', emails: ['a@example.test', 'b@example.test'], active: true })
 await technician('/cadastros/operadores', { method: 'POST', data: { name: 'Outra operadora', active: true }, status: 409 })
 await alteracao('operadores', op, { active: false })
@@ -80,7 +91,7 @@ await anonymous('/sessao')
 const recipient = { name: 'Nome de Teste', email: 'cidadao@example.test', municipalityId: 485, uf: 'SP', optIn: true }
 await anonymous('/publico/inscricoes', { method: 'POST', data: recipient, status: 202 })
 await anonymous('/publico/inscricoes', { method: 'POST', data: recipient, status: 202 })
-assert.equal((await technician('/cadastros/destinatarios/cidadaos')).length, 1)
+assert.equal((await technician('/cadastros/destinatarios/cidadaos')).items.length, 1)
 await anonymous('/cadastros/destinatarios/cidadaos', { status: 401 })
 const coordinates = { kind: 'LAT_LONG', latitude: -23.96, longitude: -46.33 }
 const point = { infoAguasNumber: 50101, description: 'Ponto de Teste', municipalityId: 485, beachId: beach.id,
@@ -114,7 +125,10 @@ const partnerInput = { pointCode: first.code, collectedAt: today + 'T00:00:00-03
 const paired = await technician('/resultados/conveniado', { method: 'POST', data: partnerInput })
 await laboratory('/resultados/conveniado', { method: 'POST', data: partnerInput, status: 403 })
 await technician('/resultados/' + paired.id + '/correcoes', { method: 'POST', data: { sign: '=', value: 25, reason: 'Correção de teste' } })
-assert.ok((await technician('/resultados')).find((r) => r.supersedes === paired.id))
+assert.ok((await technician('/resultados')).items.find((r) => r.supersedes === paired.id))
+assert.deepEqual((await technician('/resultados?de=' + today + '&ate=' + today + '&ponto=' + first.code)).items
+  .map((r) => r.supersedes), [paired.id])
+assert.equal((await laboratory('/resultados?municipio=485')).items.length, 0)
 
 const header = 'amostra;ponto;data;indicador;resultado;unidade;laboratorio'
 const csv = [header, ...[-28, -21, -14, -7, 0].flatMap((offset) => [
@@ -132,7 +146,7 @@ await technician('/lotes/' + batch.id + '/revisao', { method: 'POST', data: { ap
 const duplicate = await laboratory('/lotes', { method: 'POST', data: { csv } })
 assert.equal(duplicate.status, 'INCONSISTENTE')
 
-assert.ok((await technician('/boletins/preparacao?referencia=' + sunday)).some((p) => p.code === first.code && p.newPoint))
+assert.ok((await technician('/boletins/preparacao?referencia=' + sunday)).items.some((p) => p.code === first.code && p.newPoint))
 const initial = await technician('/boletins', { method: 'POST', data: { end: sunday } })
 const draft = await technician('/boletins', { method: 'POST', data: { draftId: initial.id } })
 assert.equal(draft.revision, 2)
@@ -141,6 +155,7 @@ assert.equal(draft.points.length, 2)
 assert.equal(draft.points.find((p) => p.point.code === first.code).classification.category, 'Excelente')
 assert.equal(draft.points.find((p) => p.point.code === second.code).classification.status, 'IMPROPRIA')
 assert.equal((await anonymous('/publico/boletim')).bulletin, null)
+assert.deepEqual((await anonymous('/publico/boletins')).items, [])
 await anonymous('/publico/boletins/' + draft.id + '/pdf', { status: 404 })
 await technician('/boletins/' + draft.id + '/publicacao', { method: 'POST', status: 409 })
 await technician('/boletins/' + draft.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
@@ -150,6 +165,9 @@ assert.equal((await anonymous('/publico/boletim')).bulletin, null)
 await operator('/boletins/' + draft.id + '/publicacao', { method: 'POST', status: 403 })
 await technician('/boletins/' + draft.id + '/publicacao', { method: 'POST' })
 const published = (await anonymous('/publico/boletim')).bulletin
+const history = await anonymous('/publico/boletins?' + new URLSearchParams({ de: sunday, ate: sunday, municipio: '485', praia: beach.id, ponto: first.code }))
+assert.deepEqual(history.items.map((b) => b.id), [published.id])
+assert.deepEqual((await anonymous('/publico/boletins?municipio=105&ponto=' + first.code)).items, [])
 assert.equal(published.id, draft.id)
 assert.ok(!Object.hasOwn(published.points[0], 'evidence'))
 assert.ok((await (await anonymous('/publico/boletins/' + draft.id + '/pdf')).text()).startsWith('%PDF-1.4'))
@@ -160,7 +178,7 @@ assert.equal((await anonymous('/publico/boletim')).bulletin.points.find((p) => p
 const flags = await operator('/bandeiras')
 assert.equal(flags.items.find((p) => p.pointCode === second.code).expected, 'VERMELHA')
 await operator('/bandeiras/' + second.code, { method: 'PUT', data: { installed: 'VERMELHA' } })
-const annual = await technician('/consolidado/' + sunday.slice(0, 4))
+const annual = (await technician('/consolidado/' + sunday.slice(0, 4))).items
 assert.equal(annual.find((p) => p.pointCode === first.code).grade, 'A')
 
 const successor = await technician('/boletins', { method: 'POST', data: { end: sunday, revises: draft.id, reason: 'Revisão de teste publicada' } })
@@ -209,7 +227,7 @@ await cadastro('criterios/anual-semanal', { description: 'Faixa semanal de teste
   lowerSign: '>=', lowerBound: 80, upperSign: '<=', upperBound: 100, start: date(-60) })
 await cadastro('criterios/anual-mensal', { description: 'Faixa mensal de teste', indicator: 'ENTEROCOCOS', unit: 'UFC/100ML',
   sign: '>', limit: 100, grade: 'Regular', lowerSign: '>=', lowerBound: 50, upperSign: '<=', upperBound: 50, start: date(-60) })
-const simulation = await technician('/consolidado/' + sunday.slice(0, 4) + '/simulacao')
+const simulation = (await technician('/consolidado/' + sunday.slice(0, 4) + '/simulacao')).items
 assert.equal(simulation.find((item) => item.pointCode === first.code).who[0].matches, true)
 assert.equal(simulation.find((item) => item.pointCode === first.code).annual[0].matches, true)
 const evaluatedMonthly = simulation.find((item) => item.pointCode === monthly.code).annual[0]
@@ -232,13 +250,23 @@ const competing = await technician('/lotes/autolab-arquivo', { method: 'POST', d
 assert.equal(offline.autoLabRows[0].original.value, 1.25)
 assert.equal(offline.samples[0].value, 125)
 assert.equal(offline.samples[0].referenceSunday, sunday)
-assert.equal((await technician('/resultados/duplicidades')).length, 0)
+assert.equal((await technician('/resultados/duplicidades')).items.length, 0)
 await technician('/lotes/' + offline.id + '/revisao', { method: 'POST', data: { approve: true } })
 await technician('/lotes/' + competing.id + '/revisao', { method: 'POST', data: { approve: true }, status: 409 })
-const comparison = (await technician('/resultados/duplicidades'))[0]
+const comparison = (await technician('/resultados/duplicidades?ponto=' + monthly.code)).items[0]
+assert.equal(comparison.key.pointCode, monthly.code)
 assert.equal(comparison.results.length, 2)
 assert.equal(comparison.selected, comparison.results.find(r => r.origin === 'MANUAL_CETESB').id)
 assert.ok((await technician('/avisos?assunto=Importa%C3%A7%C3%A3o')).items.length > 0)
+const firstPage = await technician('/pontos?municipio=485&pageSize=1')
+const secondPage = await technician('/pontos?municipio=485&pageSize=1&page=2')
+assert.equal(firstPage.page, 1)
+assert.equal(firstPage.pageSize, 1)
+assert.equal(firstPage.hasNext, true)
+assert.equal(secondPage.page, 2)
+assert.notEqual(firstPage.items[0].code, secondPage.items[0].code)
+await anonymous('/publico/boletins?pageSize=101', { status: 400 })
+await anonymous('/publico/boletins?page=0', { status: 400 })
 await technician('/sessao/sair', { method: 'POST', status: 204 })
 await technician('/auditoria', { status: 401 })
-console.log('Fluxos verificados: cadastros, permissões, inscrições, carga AutoLab local, conversão, promoção, duplicidades, simulação anual e boletins.')
+console.log('Verificados OpenAPI, paginação, filtros, cadastros, permissões, inscrições, importação local, duplicidades, simulação anual e boletins.')

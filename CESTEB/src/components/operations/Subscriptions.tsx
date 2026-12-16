@@ -1,17 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { request, type Session } from '../../api/balneabilidade'
+import { useOptions } from './useRows'
 
 export default function Subscriptions() {
-  const [towns, setTowns] = useState<{ id: number; name: string }[]>([])
+  const { rows: towns = [], error: townsError } = useOptions<{ id: number; name: string }>('/publico/municipios')
   const [feedback, setFeedback] = useState({ error: '', success: '' })
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    const controller = new AbortController()
-    request<typeof towns>('/publico/municipios', { signal: controller.signal }).then(setTowns).catch((error: Error) => {
-      if (!controller.signal.aborted) setFeedback({ error: error.message, success: '' })
-    })
-    return () => controller.abort()
-  }, [])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -31,7 +25,7 @@ export default function Subscriptions() {
   return <section className="operation-panel operation-subscriptions">
     <h2>Solicitar recebimento de boletins</h2>
     <p>O envio por e-mail depende da ativação do serviço de notificações.</p>
-    {feedback.error && <p role="alert" className="operation-error">{feedback.error}</p>}
+    {(feedback.error || townsError) && <p role="alert" className="operation-error">{feedback.error || townsError}</p>}
     {feedback.success && <p role="status" className="operation-success">{feedback.success}</p>}
     <form onSubmit={submit}><fieldset className="operation-fieldset operation-grid" disabled={busy || towns.length === 0}>
       <label>Nome<input name="name" autoComplete="name" required maxLength={120} /></label>

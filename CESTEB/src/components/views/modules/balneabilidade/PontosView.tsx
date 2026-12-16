@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { BrButton } from '../../../common/dsgov';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { ModalNovoPonto } from './modals/ModalNovoPonto';
 import CoastalMap, { type MapBeachPoint } from '../../../map/CoastalMap';
 import type { PontoBalneabilidade } from '../../../../types/balneabilidade';

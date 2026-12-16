@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import BrModal from "../common/dsgov/BrModal";
 import BrButton from "../common/dsgov/BrButton";
-import { abrirVLibras } from "../common/VLibrasWidget";
+import { abrirVLibras } from "../common/vlibras";
 
 /**
  * Barra de acessibilidade no padrão dos portais gov.br:

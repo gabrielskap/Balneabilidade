@@ -3,7 +3,7 @@ export const API = '/api/v1/balneabilidade'
 export type Status = 'PROPRIA' | 'IMPROPRIA' | 'INDETERMINADA'
 export type Permission = 'BAL_OPERAR' | 'BAL_IMPORTAR' | 'BAL_PUBLICAR' | 'BAL_SINALIZAR'
 export type Session = { user: string | null; permissions: Permission[]; csrfToken: string; localLogin: boolean }
-export type Page<T> = { page: number; hasNext: boolean; items: T[] }
+export type Page<T> = { page: number; pageSize: number; hasNext: boolean; items: T[] }
 export type Point = {
   code: string; beach: string; municipality: string; latitude: number; longitude: number
   active: boolean; public: boolean; marine: boolean
@@ -62,6 +62,22 @@ export async function request<T>(path: string, options: { method?: string; data?
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+export function queryRoute(path: string, params: Record<string, string | number>) {
+  const [route, existing] = path.split('?', 2)
+  const query = new URLSearchParams(existing)
+  for (const [key, value] of Object.entries(params)) query.set(key, String(value))
+  return query.size ? route + '?' + query : route
+}
+
+export async function loadOptions<T>(path: string, signal: AbortSignal) {
+  const items: T[] = []
+  for (let page = 1; ; page++) {
+    const result = await request<Page<T>>(queryRoute(path, { page, pageSize: 100 }), { signal })
+    items.push(...result.items)
+    if (!result.hasNext) return items
+  }
 }
 
 export const bulletinFile = (id: string, format: 'pdf' | 'xlsx' | 'html') => API + '/publico/boletins/' + id + '/' + format

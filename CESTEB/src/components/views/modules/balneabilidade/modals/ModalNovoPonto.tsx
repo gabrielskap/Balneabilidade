@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { BrModal, BrButton, BrInput, BrSelect, BrTag } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 import type { PontoBalneabilidade } from '../../../../../types/balneabilidade';
 
 interface ModalNovoPontoProps {
@@ -10,7 +10,11 @@ interface ModalNovoPontoProps {
   pontoEdicao?: PontoBalneabilidade | null;
 }
 
-export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, onClose, pontoEdicao }) => {
+export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, ...props }) => isOpen ? (
+  <ModalNovoPontoForm key={props.pontoEdicao?.codigo} {...props} />
+) : null;
+
+const ModalNovoPontoForm: React.FC<Omit<ModalNovoPontoProps, 'isOpen'>> = ({ onClose, pontoEdicao }) => {
   const {
     adicionarPonto,
     atualizarPonto,
@@ -27,24 +31,24 @@ export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, onClose,
   const [isDirty, setIsDirty] = useState(false);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
 
-  const [numeroCorporativo, setNumeroCorporativo] = useState('');
-  const [nomeReferencia, setNomeReferencia] = useState('');
-  const [municipio, setMunicipio] = useState('');
-  const [praia, setPraia] = useState('');
-  const [distanciaExtremoNorte, setDistanciaExtremoNorte] = useState('');
-  const [periodicidade, setPeriodicidade] = useState<'' | 'Semanal' | 'Mensal'>('');
-  const [localReferencia, setLocalReferencia] = useState('');
-  const [ativo, setAtivo] = useState<boolean>(true);
-  const [dataCadastro, setDataCadastro] = useState('07/09/2026');
+  const [numeroCorporativo, setNumeroCorporativo] = useState(pontoEdicao?.numeroCorporativoInfoAguas ?? '');
+  const [nomeReferencia, setNomeReferencia] = useState(pontoEdicao?.nomeReferencia ?? '');
+  const [municipio, setMunicipio] = useState(pontoEdicao?.municipio ?? '');
+  const [praia, setPraia] = useState(pontoEdicao?.praia ?? '');
+  const [distanciaExtremoNorte, setDistanciaExtremoNorte] = useState(pontoEdicao ? String(pontoEdicao.distanciaExtremoNorte) : '');
+  const [periodicidade, setPeriodicidade] = useState<'' | 'Semanal' | 'Mensal'>(pontoEdicao?.periodicidade ?? '');
+  const [localReferencia, setLocalReferencia] = useState(pontoEdicao?.localReferenciaColeta ?? '');
+  const [ativo, setAtivo] = useState<boolean>(pontoEdicao?.ativo ?? true);
+  const [dataCadastro, setDataCadastro] = useState(pontoEdicao?.dataCadastro ?? '07/09/2026');
 
-  const [tipoCoordenada, setTipoCoordenada] = useState<'' | 'LAT_LONG' | 'UTM'>('');
-  const [fusoUtm, setFusoUtm] = useState<'' | '22' | '23'>('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
-  const [utmX, setUtmX] = useState('');
-  const [utmY, setUtmY] = useState('');
+  const [tipoCoordenada, setTipoCoordenada] = useState<'' | 'LAT_LONG' | 'UTM'>(pontoEdicao?.tipoCoordenada ?? '');
+  const [fusoUtm, setFusoUtm] = useState<'' | '22' | '23'>(pontoEdicao?.fusoUtm ?? '');
+  const [lat, setLat] = useState(pontoEdicao ? String(pontoEdicao.coordenadas.latitude) : '');
+  const [lng, setLng] = useState(pontoEdicao ? String(pontoEdicao.coordenadas.longitude) : '');
+  const [utmX, setUtmX] = useState(pontoEdicao?.coordenadas.utmX ?? '');
+  const [utmY, setUtmY] = useState(pontoEdicao?.coordenadas.utmY ?? '');
 
-  const [grupoInicial, setGrupoInicial] = useState('');
+  const [grupoInicial, setGrupoInicial] = useState(pontoEdicao?.grupos[0] ?? '');
   const [inicioVigenciaGrupo, setInicioVigenciaGrupo] = useState('07/09/2026');
   const [fimVigenciaGrupo, setFimVigenciaGrupo] = useState('');
   const [motivoGrupo, setMotivoGrupo] = useState('');
@@ -53,7 +57,7 @@ export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, onClose,
   // Situação do registro no cadastro corporativo de pontos (serviço do InfoÁguas).
   // O número corporativo só existe depois que o cadastro corporativo confirma a operação.
   type SituacaoCorporativa = 'aguardando' | 'registrando' | 'confirmado' | 'indisponivel';
-  const [situacaoCorporativa, setSituacaoCorporativa] = useState<SituacaoCorporativa>('aguardando');
+  const [situacaoCorporativa, setSituacaoCorporativa] = useState<SituacaoCorporativa>(pontoEdicao ? 'confirmado' : 'aguardando');
   const [simularIndisponibilidade, setSimularIndisponibilidade] = useState(false);
 
   const munObj = useMemo(
@@ -81,55 +85,6 @@ export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, onClose,
     const dist = distanciaExtremoNorte ? `-${distanciaExtremoNorte}m` : '';
     return `${siglaMun}-${siglaPr}-${seqStr}${dist}`;
   }, [pontoEdicao, munObj, praias, praia, sequencialCalculado, distanciaExtremoNorte]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setConfirmAbandon(false);
-    setIsDirty(false);
-    setError(null);
-    setActiveTab('infoaguas');
-    setSituacaoCorporativa(pontoEdicao ? 'confirmado' : 'aguardando');
-    setSimularIndisponibilidade(false);
-    setFimVigenciaGrupo('');
-
-    if (pontoEdicao) {
-      setNumeroCorporativo(pontoEdicao.numeroCorporativoInfoAguas);
-      setNomeReferencia(pontoEdicao.nomeReferencia);
-      setMunicipio(pontoEdicao.municipio);
-      setPraia(pontoEdicao.praia);
-      setDistanciaExtremoNorte(String(pontoEdicao.distanciaExtremoNorte));
-      setPeriodicidade(pontoEdicao.periodicidade);
-      setLocalReferencia(pontoEdicao.localReferenciaColeta);
-      setAtivo(pontoEdicao.ativo);
-      setDataCadastro(pontoEdicao.dataCadastro);
-      setTipoCoordenada(pontoEdicao.tipoCoordenada);
-      setFusoUtm(pontoEdicao.fusoUtm || '');
-      setLat(String(pontoEdicao.coordenadas.latitude));
-      setLng(String(pontoEdicao.coordenadas.longitude));
-      setUtmX(pontoEdicao.coordenadas.utmX);
-      setUtmY(pontoEdicao.coordenadas.utmY);
-      setGrupoInicial(pontoEdicao.grupos[0] || '');
-    } else {
-      setNumeroCorporativo('');
-      setNomeReferencia('');
-      setMunicipio('');
-      setPraia('');
-      setDistanciaExtremoNorte('');
-      setPeriodicidade('');
-      setLocalReferencia('');
-      setAtivo(true);
-      setDataCadastro('07/09/2026');
-      setTipoCoordenada('');
-      setFusoUtm('');
-      setLat('');
-      setLng('');
-      setUtmX('');
-      setUtmY('');
-      setGrupoInicial('');
-      setInicioVigenciaGrupo('07/09/2026');
-      setMotivoGrupo('');
-    }
-  }, [pontoEdicao, isOpen]);
 
   const markDirty = () => {
     if (!isDirty) setIsDirty(true);
@@ -316,7 +271,7 @@ export const ModalNovoPonto: React.FC<ModalNovoPontoProps> = ({ isOpen, onClose,
 
   return (
     <BrModal
-      isOpen={isOpen}
+      isOpen
       onClose={handleRequestClose}
       title={
         pontoEdicao

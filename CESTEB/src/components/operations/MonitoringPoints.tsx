@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { dateLabel, request, today, type Page, type Point, type Session } from '../../api/balneabilidade'
+import { dateLabel, request, today, type Point, type Session } from '../../api/balneabilidade'
 import { FieldInput } from './FieldInput'
-import { Pagination } from './Panels'
+import { Listing } from './Panels'
+import QueryFilters from './QueryFilters'
+import { locationFields } from './queryFields'
 import { catalogBase, confirmDiscard, statusOptions, weekdays, type Option, type Town, type Value } from './registryCatalogs'
-import { useRows } from './useRows'
+import { useFilteredPage, useOptions } from './useRows'
 
 type BeachRef = { id: string; name: string; municipalityIds: number[]; active: boolean }
 type GroupRef = { id: string; description: string; start: string; end?: string; exclusive: boolean }
@@ -19,18 +21,16 @@ const emptyPoint: PointForm = { infoAguasNumber: null, description: '', municipa
   kind: '', latitude: null, longitude: null, easting: null, northing: null, zone: null, groups: [] }
 
 export function MonitoringPoints({ session }: { session: Session }) {
-  const towns = useRows<Town[]>(catalogBase + 'municipios')
-  const beaches = useRows<BeachRef[]>(catalogBase + 'praias')
-  const groups = useRows<GroupRef[]>(catalogBase + 'grupos')
+  const towns = useOptions<Town>(catalogBase + 'municipios')
+  const beaches = useOptions<BeachRef>(catalogBase + 'praias')
+  const groups = useOptions<GroupRef>(catalogBase + 'grupos')
   const [editing, setEditing] = useState<Point | 'new'>()
   const [form, setForm] = useState(emptyPoint)
   const [initial, setInitial] = useState(emptyPoint)
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
   const [version, setVersion] = useState(0)
   const [message, setMessage] = useState({ error: '', success: '' })
   const [busy, setBusy] = useState(false)
-  const list = useRows<Page<Point>>('/pontos?page=' + page + '&busca=' + encodeURIComponent(query), version)
+  const { list, applyFilters } = useFilteredPage<Point>('/pontos', version)
   const town = towns.rows?.find((t) => t.id === form.municipalityId)
   const legacy = !!editing && editing !== 'new' && !editing.registration
   const isNew = editing === 'new'
@@ -57,7 +57,7 @@ export function MonitoringPoints({ session }: { session: Session }) {
     try {
       const point = await request<Point>(editing === 'new' ? '/pontos' : '/pontos/' + encodeURIComponent(editing.code),
         { method: editing === 'new' ? 'POST' : 'PUT', data, csrf: session.csrfToken })
-      open(point); setVersion((value) => value + 1); setPage(1)
+      open(point); setVersion((value) => value + 1); list.setPage(1)
       setMessage({ error: '', success: 'Ponto ' + point.code + (isNew ? ' cadastrado.' : ' alterado.') })
     } catch (error) { setMessage({ error: (error as Error).message, success: '' }) }
     finally { setBusy(false) }
@@ -128,16 +128,13 @@ export function MonitoringPoints({ session }: { session: Session }) {
     </section>}
     <section className="operation-panel"><h2>Pontos cadastrados</h2>
       <div className="operation-actions"><button className="primary" disabled={!!editing} onClick={() => open('new')}>Novo</button>
-        <label>Buscar ponto<input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} /></label>
       </div>
-      {[list.error, towns.error, beaches.error, groups.error].filter(Boolean).map((error) => <p key={error} className="operation-error" role="alert">{error}</p>)}
-      {!list.rows ? <p role="status">Carregando…</p> : list.rows.items.length === 0 ? <p>Nenhum ponto encontrado.</p> :
-        <div className="operation-table"><table><thead><tr>
-          {['Código', 'InfoÁguas', 'Praia', 'Município', 'Situação', 'Ações'].map((label) => <th key={label} scope="col">{label}</th>)}
-        </tr></thead><tbody>{list.rows.items.map((point) => <tr key={point.code}><td>{point.code}</td><td>{point.registration?.infoAguasNumber ?? '—'}</td>
+      <QueryFilters fields={[{ name: 'busca', label: 'Buscar ponto', type: 'search' }, ...locationFields]} onApply={applyFilters} />
+      {[towns.error, beaches.error, groups.error].filter(Boolean).map((error, index) => <p key={index} className="operation-error" role="alert">{error}</p>)}
+      <Listing list={list} columns={['Código', 'InfoÁguas', 'Praia', 'Município', 'Situação', 'Ações']} empty="Nenhum ponto encontrado."
+        render={(point) => <tr key={point.code}><td>{point.code}</td><td>{point.registration?.infoAguasNumber ?? '—'}</td>
           <td>{beaches.rows?.find((b) => b.id === point.registration?.beachId)?.name ?? point.beach}</td><td>{point.municipality}</td>
-          <td>{point.active ? 'Ativo' : 'Inativo'}</td><td><button disabled={!!editing} onClick={() => open(point)}>Alterar {point.code}</button></td></tr>)}</tbody></table></div>}
-      <Pagination page={page} hasNext={!!list.rows?.hasNext} setPage={setPage} />
+          <td>{point.active ? 'Ativo' : 'Inativo'}</td><td><button disabled={!!editing} onClick={() => open(point)}>Alterar {point.code}</button></td></tr>} />
     </section>
   </div>
 }

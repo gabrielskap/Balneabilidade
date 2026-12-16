@@ -10,12 +10,10 @@ internal static class SessionRoutes
 {
     public static void MapSession(this RouteGroupBuilder api, IConfiguration configuration, bool development)
     {
-        api.MapGet("/sessao", (HttpContext ctx, IAntiforgery csrf) => Results.Ok(new
-        {
-            user = ctx.User.Identity?.Name, permissions = ctx.User.FindAll("func").Select(c => c.Value).ToArray(),
-            csrfToken = csrf.GetAndStoreTokens(ctx).RequestToken, localLogin = development
-        }));
-        api.MapPost("/sessao", async (Login input, HttpContext ctx, IOfficeStore store, CancellationToken ct) =>
+        var session = api.MapGroup("/sessao").WithTags("Sessão");
+        session.MapGet("", (HttpContext ctx, IAntiforgery csrf) => new SessionResponse(ctx.User.Identity?.Name,
+            ctx.User.FindAll("func").Select(c => c.Value).ToArray(), csrf.GetAndStoreTokens(ctx).RequestToken, development));
+        session.MapPost("", async (Login input, HttpContext ctx, IOfficeStore store, CancellationToken ct) =>
         {
             if (!development) return Results.Problem(statusCode: 503, detail: "O Autenticador CETESB precisa ser configurado.");
             var config = configuration.GetSection("Balneabilidade:Local");
@@ -39,14 +37,15 @@ internal static class SessionRoutes
                 .Concat(account.Permissions!.Select(p => new Claim("func", p))), CookieAuthenticationDefaults.AuthenticationScheme);
             await ctx.SignInAsync(new ClaimsPrincipal(identity));
             return Results.NoContent();
-        }).RequireRateLimiting("external");
-        api.MapPost("/sessao/sair", async (HttpContext ctx, IOfficeStore store, CancellationToken ct) =>
+        }).RequireRateLimiting("external").Produces(204).ProducesProblem(401).ProducesProblem(503);
+        session.MapPost("/sair", async (HttpContext ctx, IOfficeStore store, CancellationToken ct) =>
         {
             await store.Write(s => { OfficeAudit.Record(s, EndpointSupport.Actor(ctx.User), "Logout", "Sessão", null, null); return true; }, ct);
             await ctx.SignOutAsync();
-            return Results.NoContent();
+            return TypedResults.NoContent();
         }).RequireAuthorization();
     }
 
     private sealed record Login(string User, string Password);
+    private sealed record SessionResponse(string? User, string[] Permissions, string? CsrfToken, bool LocalLogin);
 }

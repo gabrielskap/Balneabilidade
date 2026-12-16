@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { BrModal, BrButton, BrSelect, BrInput } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 import type { VinculoPontoGrupo } from '../../../../../types/balneabilidade';
 
 interface ModalVincularGrupoProps {
@@ -17,8 +17,11 @@ const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'
 const toIso = (d?: string) => (d && d.trim() ? d.trim().split('/').reverse().join('-') : '');
 const FIM_ABERTO = '9999-12-31';
 
-export const ModalVincularGrupo: React.FC<ModalVincularGrupoProps> = ({
-  isOpen,
+export const ModalVincularGrupo: React.FC<ModalVincularGrupoProps> = ({ isOpen, ...props }) => isOpen ? (
+  <ModalVincularGrupoForm key={[props.modo, props.vinculoEdicao?.id].join(':')} {...props} />
+) : null;
+
+const ModalVincularGrupoForm: React.FC<Omit<ModalVincularGrupoProps, 'isOpen'>> = ({
   onClose,
   vinculoEdicao = null,
   modo = 'INCLUIR',
@@ -32,33 +35,13 @@ export const ModalVincularGrupo: React.FC<ModalVincularGrupoProps> = ({
     encerrarVinculo,
   } = useBalneabilidade();
 
-  const [pontoCodigo, setPontoCodigo] = useState(pontos[0]?.codigo || 'ST-001');
-  const [grupoNome, setGrupoNome] = useState(gruposFuncionais[0]?.nome || 'Município Conveniado');
-  const [inicioVigencia, setInicioVigencia] = useState('07/09/2026');
-  const [fimVigencia, setFimVigencia] = useState('');
-  const [motivo, setMotivo] = useState('');
-  const [diasIntensificada, setDiasIntensificada] = useState<string[]>([]);
+  const [pontoCodigo, setPontoCodigo] = useState(vinculoEdicao?.pontoCodigo ?? (pontos[0]?.codigo || 'ST-001'));
+  const [grupoNome, setGrupoNome] = useState(vinculoEdicao?.grupoNome ?? (gruposFuncionais[0]?.nome || 'Município Conveniado'));
+  const [inicioVigencia, setInicioVigencia] = useState(vinculoEdicao?.inicioVigencia ?? '07/09/2026');
+  const [fimVigencia, setFimVigencia] = useState(vinculoEdicao?.fimVigencia || (vinculoEdicao && modo === 'ENCERRAR' ? '07/09/2026' : ''));
+  const [motivo, setMotivo] = useState(vinculoEdicao?.motivo ?? '');
+  const [diasIntensificada, setDiasIntensificada] = useState<string[]>(vinculoEdicao?.diasColetaIntensificada ?? []);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setError(null);
-    if (vinculoEdicao) {
-      setPontoCodigo(vinculoEdicao.pontoCodigo);
-      setGrupoNome(vinculoEdicao.grupoNome);
-      setInicioVigencia(vinculoEdicao.inicioVigencia);
-      setFimVigencia(vinculoEdicao.fimVigencia || (modo === 'ENCERRAR' ? '07/09/2026' : ''));
-      setMotivo(vinculoEdicao.motivo || '');
-      setDiasIntensificada(vinculoEdicao.diasColetaIntensificada || []);
-    } else {
-      setPontoCodigo(pontos[0]?.codigo || 'ST-001');
-      setGrupoNome(gruposFuncionais[0]?.nome || 'Município Conveniado');
-      setInicioVigencia('07/09/2026');
-      setFimVigencia('');
-      setMotivo('');
-      setDiasIntensificada([]);
-    }
-  }, [isOpen, vinculoEdicao, modo, pontos, gruposFuncionais]);
 
   const isImproprio = grupoNome.toLowerCase().includes('impróprio');
   const isIntensificado = grupoNome.toLowerCase().includes('intensificado');
@@ -185,7 +168,7 @@ export const ModalVincularGrupo: React.FC<ModalVincularGrupoProps> = ({
 
   return (
     <BrModal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={titulo}
       subtitle="Os períodos de um mesmo ponto e grupo não podem se sobrepor. Encerrar um vínculo preserva o histórico."

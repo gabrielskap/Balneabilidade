@@ -8,7 +8,7 @@ public record AnnualSimulationRow(string PointCode, string Frequency, RuleEvalua
 
 public sealed class AnnualSimulation(IOfficeStore store, WhoPercentile95 who)
 {
-    public Task<AnnualSimulationRow[]> Run(int year, CancellationToken token)
+    public Task<AnnualSimulationRow[]> Run(int year, CancellationToken token, Func<Point, bool>? filter = null)
     {
         if (year < 1900 || year > Workflow.Today.Year) throw new WorkflowException("Informe um ano válido.");
         return store.Read(state =>
@@ -20,7 +20,7 @@ public sealed class AnnualSimulation(IOfficeStore store, WhoPercentile95 who)
             var published = state.Bulletins.Where(b => b.Type == "SEMANAL" && b.Status == "PUBLICADO" && b.End.Year == year && b.End <= reference)
                 .SelectMany(b => b.Points.Where(p => p.InheritedFrom is null))
                 .Where(p => p.Classification.Status is "PROPRIA" or "IMPROPRIA").ToLookup(p => p.Point.Code);
-            return state.Points.OrderBy(p => p.Code).Select(point =>
+            return state.Points.Where(p => filter is null || filter(p)).OrderBy(p => p.Code).Select(point =>
             {
                 var frequency = point.Registration?.Frequency ?? "SEMANAL";
                 var whoEvaluations = rules["oms"].Select(rule => EvaluateWho(point, year, samples[point.Code], rule)).ToArray();

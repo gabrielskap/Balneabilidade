@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { BrTag, BrInput, BrSelect, BrButton } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { sanitizeUiText } from '../../../../utils/specRefs';
 
 const PERFIL_LABEL: Record<string, string> = {

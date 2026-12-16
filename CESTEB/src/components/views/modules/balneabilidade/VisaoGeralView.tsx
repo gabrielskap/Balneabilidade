@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BrButton, BrTag } from '../../../common/dsgov';
 import ProcessingPipeline, { type PipelineStep } from '../../../common/ProcessingPipeline';
 import type { BrStepItem } from '../../../common/dsgov/BrStep';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { ModalNovaImportacao } from './modals/ModalNovaImportacao';
 import { ModalWizardBoletim } from './modals/ModalWizardBoletim';
 

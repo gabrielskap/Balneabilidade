@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { BrButton, BrTag, BrSelect, BrModal } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 
 const ORIGEM_RESULTADO_LABEL: Record<string, string> = {
   AutoLab: 'AutoLab (CETESB)',

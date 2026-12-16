@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrButton, BrTag } from '../../../common/dsgov';
 import GovMessage from '../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../context/useBalneabilidade';
 import { sanitizeUiText } from '../../../../utils/specRefs';
 
 const STATUS_CANAL_LABEL: Record<string, string> = {

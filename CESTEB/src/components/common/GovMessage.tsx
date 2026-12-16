@@ -1,6 +1,6 @@
 import React from "react";
 import { BrButton } from "./dsgov";
-import { useBalneabilidade } from "../../context/BalneabilidadeContext";
+import { useBalneabilidade } from "../../context/useBalneabilidade";
 import { formatSpecText } from "../../utils/specRefs";
 
 export type GovMessageSeverity = "info" | "success" | "warning" | "danger";

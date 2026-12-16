@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useBalneabilidade } from "../../context/BalneabilidadeContext";
+import { useBalneabilidade } from "../../context/useBalneabilidade";
 import { BrButton, BrInput, BrSelect, BrModal } from "../common/dsgov";
 import GovMessage from "../common/GovMessage";
 import PortalLayout from "./PortalLayout";

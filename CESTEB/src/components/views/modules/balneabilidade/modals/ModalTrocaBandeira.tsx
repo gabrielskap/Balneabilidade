@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { BrModal, BrButton, BrSelect, BrInput } from '../../../../common/dsgov';
 import GovMessage from '../../../../common/GovMessage';
-import { useBalneabilidade } from '../../../../../context/BalneabilidadeContext';
+import { useBalneabilidade } from '../../../../../context/useBalneabilidade';
 import type { CorBandeira } from '../../../../../types/balneabilidade';
 
 const COR_LABEL: Record<CorBandeira, string> = { VERDE: 'Verde', VERMELHA: 'Vermelha' };
@@ -19,8 +19,11 @@ interface ModalTrocaBandeiraProps {
   pontoPreSelecionado?: string;
 }
 
-export const ModalTrocaBandeira: React.FC<ModalTrocaBandeiraProps> = ({
-  isOpen,
+export const ModalTrocaBandeira: React.FC<ModalTrocaBandeiraProps> = ({ isOpen, ...props }) => isOpen ? (
+  <ModalTrocaBandeiraForm key={props.pontoPreSelecionado} {...props} />
+) : null;
+
+const ModalTrocaBandeiraForm: React.FC<Omit<ModalTrocaBandeiraProps, 'isOpen'>> = ({
   onClose,
   pontoPreSelecionado,
 }) => {
@@ -44,32 +47,17 @@ export const ModalTrocaBandeira: React.FC<ModalTrocaBandeiraProps> = ({
       }))
     : [];
   const opcoesPonto = [...opcoesPlanilha, ...extraPreSel];
+  const pontoInicial = controleBandeiras.find((item) => item.pontoCodigo === pontoPreSelecionado);
 
   const [pontoCodigo, setPontoCodigo] = useState(pontoPreSelecionado || planilhaTrocas.itens[0]?.pontoCodigo || controleBandeiras[0]?.pontoCodigo || '');
   const [bandeiraTrocada, setBandeiraTrocada] = useState<'SIM' | 'NAO'>('SIM');
-  const [novaBandeira, setNovaBandeira] = useState<CorBandeira>('VERMELHA');
+  const [novaBandeira, setNovaBandeira] = useState<CorBandeira>(pontoInicial?.bandeiraEsperada ?? 'VERMELHA');
   const [mastroSubstituido, setMastroSubstituido] = useState<'SIM' | 'NAO'>('NAO');
-  const [estadoMastro, setEstadoMastro] = useState<'OK' | 'Em manutenção' | 'Danificado' | 'Ausente'>('OK');
+  const [estadoMastro, setEstadoMastro] = useState<'OK' | 'Em manutenção' | 'Danificado' | 'Ausente'>(pontoInicial?.estadoMastro ?? 'OK');
   const [motivoNaoTroca, setMotivoNaoTroca] = useState('');
-  const [dataExecucao, setDataExecucao] = useState('');
+  const [dataExecucao, setDataExecucao] = useState(() => new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ''));
   const [observacao, setObservacao] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setError(null);
-    setMotivoNaoTroca('');
-    setObservacao('');
-    setDataExecucao(new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ''));
-    if (pontoPreSelecionado) {
-      setPontoCodigo(pontoPreSelecionado);
-      const item = controleBandeiras.find((c) => c.pontoCodigo === pontoPreSelecionado);
-      if (item) {
-        setNovaBandeira(item.bandeiraEsperada);
-        setEstadoMastro(item.estadoMastro);
-      }
-    }
-  }, [isOpen, pontoPreSelecionado, controleBandeiras]);
 
   const dEnvio = parseDataHora(planilhaTrocas.dataEnvio);
   const dExecPrev = parseDataHora(dataExecucao);
@@ -116,7 +104,7 @@ export const ModalTrocaBandeira: React.FC<ModalTrocaBandeiraProps> = ({
 
   return (
     <BrModal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title="Registrar retorno de troca de bandeira e mastro"
       subtitle={`Planilha ${planilhaTrocas.codigo} · Empresa: ${planilhaTrocas.empresaOperadora}${planilhaTrocas.dataEnvio ? ` · Enviada em ${planilhaTrocas.dataEnvio}` : ''}`}

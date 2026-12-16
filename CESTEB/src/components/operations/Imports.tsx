@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { dateLabel, request, timeLabel, type Batch, type BatchDetail } from '../../api/balneabilidade'
 import { Listing, Panel, type PanelProps } from './Panels'
-import { usePage } from './useRows'
+import QueryFilters from './QueryFilters'
+import { monitoringFilters } from './queryFields'
+import { useFilteredPage } from './useRows'
 
 const CSV_HEADER = 'amostra;ponto;data;indicador;resultado;unidade;laboratorio'
 const csvExample = CSV_HEADER + '\nLAB-001;ST-001;2026-12-09;ENTEROCOCOS;35;UFC/100ML;Laboratório de teste'
@@ -12,7 +14,7 @@ const autoLabExample = JSON.stringify([{
 }], null, 2)
 
 export function Imports({ session, revision, run }: PanelProps) {
-  const list = usePage<Batch>('/lotes', revision)
+  const { list, applyFilters } = useFilteredPage<Batch>('/lotes', revision)
   const [csv, setCsv] = useState('')
   const [fileError, setFileError] = useState('')
   const [batchDetail, setBatchDetail] = useState<BatchDetail>()
@@ -73,6 +75,7 @@ export function Imports({ session, revision, run }: PanelProps) {
       </form>
     </Panel>}
     <Panel title="Lotes recebidos">
+      <QueryFilters fields={monitoringFilters} onApply={applyFilters} />
       <Listing list={list} columns={['Recebido em', 'Origem', 'Resultados', 'Situação', 'Revisão']} empty="Nenhum lote recebido."
         render={(batch) => <tr key={batch.id}>
           <td>{timeLabel(batch.createdAt)}</td><td>{batch.createdBy}</td><td>{batch.count}</td>
