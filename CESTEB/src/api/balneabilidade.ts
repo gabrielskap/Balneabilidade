@@ -32,7 +32,7 @@ export type BatchDetail = Pick<Batch, 'id' | 'createdAt' | 'createdBy' | 'issues
 export type BulletinSummary = BulletinRef & { status: string; municipalityId?: number; createdAt: string; ownPeriod?: BulletinPeriod
   revises?: string; reissuesDraft?: string }
 export type Checklist = { samplesChecked: boolean; classificationsChecked: boolean; readyForPortal: boolean }
-export type PublicationActivity = { id: string; title: string; blocking: boolean; responsible: string; completedAt?: string; completedBy?: string }
+export type PublicationActivity = { id: string; title: string; blocking: boolean; responsible: string; completedAt?: string; completedBy?: string; dependsOn?: string[] | null }
 export type OverviewBulletin = Pick<BulletinSummary, 'id' | 'code' | 'end' | 'type' | 'status' | 'revision'> & {
   ownPeriod: BulletinPeriod | null; publishedAt: string | null; checklistComplete: boolean
 }
@@ -43,7 +43,8 @@ export type OverviewData = {
   draft: OverviewBulletin | null; cyclePublication: OverviewBulletin | null; latestPublication: OverviewBulletin | null
 }
 export type Bulletin = BulletinSummary & {
-  points: { point: Point; inheritedFrom?: string; sourceMark?: string; fiveSamples?: Reading[]; calculatedPeriod?: BulletinPeriod
+  points: { point: Point; inheritedFrom?: string; sourceMark?: string; fiveSamples?: Reading[]; calculatedPeriod?: BulletinPeriod; engineVersion?: string
+    criteriaSnapshot?: { id: string; version: number; description: string }[]
     classification: { status: Status; category: string | null; reason: string; evidence: Reading[]; criteria?: string[] } }[]
   checklist: Checklist | null
   ownPeriod?: BulletinPeriod; partnerPeriod?: BulletinPeriod; intensivePeriod?: BulletinPeriod; generatedBy?: string

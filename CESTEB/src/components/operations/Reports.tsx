@@ -20,6 +20,10 @@ const reports = [
   ['plurianual', 'Planejamento', 'Comparação plurianual (vários anos)'],
 ] as const
 type Report = (typeof reports)[number][0]
+type Snapshot = { year: number; version: number
+  pointDetails?: { code: string; beach: string; municipality: string; basin: string; collections: number; suitable: number; unsuitable: number; indeterminate: number }[] | null
+  areas?: { level: string; name: string; points: number; collections: number; suitable: number; unsuitable: number; indeterminate: number }[] | null
+  sources?: { bulletinId: string; code: string; version: number; pointCode: string; engineVersion?: string; criteria: string[] }[] | null }
 const variants = {
   anual: [['anual-semanal', 'Classificação semanal'], ['anual-mensal', 'Classificação mensal'],
     ['anual-geometrica', 'Média geométrica'], ['anual-oms', 'Classificação OMS']],
@@ -49,6 +53,8 @@ export function Reports({ session, revision, run }: PanelProps) {
   const [origin, setOrigin] = useState('')
   const [page, setPage] = useState(1)
   const [fullYear, setFullYear] = useState(false)
+  const [versionPath, setVersionPath] = useState('')
+  const { rows: snapshot, error: snapshotError } = useRows<Snapshot>(report === 'consolidado' && versionPath ? versionPath : null, revision)
   const towns = useOptions<Town>('/cadastros/municipios')
   const groups = useOptions<{ id: string; description: string }>('/cadastros/grupos')
   const basins = [...new Map((towns.rows ?? []).filter((town) => town.ugrhiCode).map((town) => [town.ugrhiCode!, town.ugrhiName ?? town.ugrhiCode!]))]
@@ -140,13 +146,38 @@ export function Reports({ session, revision, run }: PanelProps) {
                   role="img" aria-label={cell === 'PROPRIA' ? 'Própria' : 'Imprópria'} />
               : <WorkspaceBadge tone={cell === 'PROPRIA' ? 'green' : 'red'}>{cell === 'PROPRIA' ? 'Própria' : 'Imprópria'}</WorkspaceBadge>)
               : cell === 'INDETERMINADA' ? 'Sem classificação' : cell}
-          </td>)}{report === 'consolidado' && <td>{row[0] === snapshotYears.rows?.[0] && row.at(-1) === 'Atual'
+          </td>)}{report === 'consolidado' && <td><button type="button" className="workspace-link"
+            onClick={() => setVersionPath('/relatorios/consolidado/' + row[0] + '/versoes/' + row[1])}>Ver detalhes</button>
+            {row[0] === snapshotYears.rows?.[0] && row.at(-1) === 'Atual'
             ? <button type="button" className="workspace-action" onClick={() => consolidate(row[0])}>Gerar nova versão</button>
             : <small>Somente consulta</small>}</td>}</tr>)}</tbody></table></div> : <p>Nenhum registro para os filtros selecionados.</p>}
         <Pagination page={page} hasNext={data.page.hasNext} setPage={setPage} />
       </>}
       {report === 'plurianual' && <WorkspaceNotice title="Histórico anual">A comparação usa as versões mais recentes dos anuais consolidados.</WorkspaceNotice>}
     </section>
+    {report === 'consolidado' && snapshotError && <p role="alert" className="operation-error">{snapshotError}</p>}
+    {report === 'consolidado' && snapshot && <section className="operation-panel">
+      <WorkspacePanelTitle title={'Consolidado de ' + snapshot.year + ' · versão ' + snapshot.version}>
+        <button type="button" className="workspace-link" onClick={() => setVersionPath('')}>Fechar detalhes</button>
+      </WorkspacePanelTitle>
+      {!snapshot.pointDetails ? <p>Esta versão foi gravada antes do detalhamento por ponto e área. Os totais originais estão no acervo.</p> : <>
+        <details open><summary>Pontos e classificações</summary><div className="operation-table"><table>
+          <thead><tr>{['Ponto / Praia', 'Município', 'UGRHI', 'Coletas', 'Próprias', 'Impróprias', 'Indeterminadas'].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
+          <tbody>{snapshot.pointDetails.map((point) => <tr key={point.code}><td>{point.code} · {point.beach}</td><td>{point.municipality}</td>
+            <td>{point.basin}</td><td>{point.collections}</td><td>{point.suitable}</td><td>{point.unsuitable}</td><td>{point.indeterminate}</td></tr>)}</tbody>
+        </table></div></details>
+        <details><summary>Totais por área</summary><div className="operation-table"><table>
+          <thead><tr>{['Área', 'Pontos', 'Coletas', 'Próprias', 'Impróprias', 'Indeterminadas'].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
+          <tbody>{snapshot.areas?.map((area) => <tr key={area.level + area.name}><td>{area.level} · {area.name}</td><td>{area.points}</td>
+            <td>{area.collections}</td><td>{area.suitable}</td><td>{area.unsuitable}</td><td>{area.indeterminate}</td></tr>)}</tbody>
+        </table></div></details>
+        <details><summary>Boletins e critérios de origem</summary><div className="operation-table"><table>
+          <thead><tr>{['Boletim / Versão', 'Ponto', 'Motor', 'Critérios'].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
+          <tbody>{snapshot.sources?.map((item) => <tr key={item.bulletinId + item.pointCode}><td>{item.code} · v{item.version}</td>
+            <td>{item.pointCode}</td><td>{item.engineVersion ?? '—'}</td><td>{item.criteria.join(' · ') || '—'}</td></tr>)}</tbody>
+        </table></div></details>
+      </>}
+    </section>}
     {report === 'cientifico' && <details><summary>Simulação de critérios parametrizados</summary><AnnualReport /></details>}
   </>
 }

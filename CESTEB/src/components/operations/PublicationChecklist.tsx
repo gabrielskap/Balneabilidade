@@ -35,7 +35,7 @@ export function PublicationChecklist({ session, revision, run, bulletinId }: Pan
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     if (form === 'activity') update('/atividades', 'POST',
-      { title: data.get('title'), responsible: data.get('responsible'), blocking: data.has('blocking') }, 'Atividade adicionada.')
+      { title: data.get('title'), responsible: data.get('responsible'), blocking: data.has('blocking'), dependsOn: data.getAll('dependsOn') }, 'Atividade adicionada.')
     if (form === 'schedule') update('/programacao', 'PUT',
       { at: new Date(String(data.get('at')) + '-03:00').toISOString() }, 'Publicação programada.')
   }
@@ -74,6 +74,9 @@ export function PublicationChecklist({ session, revision, run, bulletinId }: Pan
         <label>Atividade<input name="title" required maxLength={180} /></label>
         <label>Responsável<input name="responsible" required maxLength={120} /></label>
         <label><input name="blocking" type="checkbox" disabled={bulletin?.status === 'PUBLICADO'} /> Bloqueia a publicação</label>
+        {!!bulletin?.activities?.length && <label>Atividades predecessoras<select name="dependsOn" multiple>
+          {bulletin.activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title}</option>)}
+        </select></label>}
       </> : <label>Data e hora em São Paulo<input name="at" type="datetime-local" step="1" required /></label>}
       <div className="operation-actions"><button className="workspace-action primary">Salvar</button>
         <button type="button" onClick={() => setForm(undefined)}>Cancelar</button></div>
@@ -90,6 +93,8 @@ export function PublicationChecklist({ session, revision, run, bulletinId }: Pan
           {activity.blocking && <WorkspaceBadge tone="blue">Anterior à publicação</WorkspaceBadge>}{' '}
           <WorkspaceBadge tone={activity.blocking ? 'red' : 'neutral'}>{activity.blocking ? 'Bloqueante' : 'Acompanhamento'}</WorkspaceBadge>
           <small className="workspace-muted">{activity.responsible}{activity.completedAt && ' · ' + timeLabel(activity.completedAt) + ' · ' + activity.completedBy}</small>
+          {!!activity.dependsOn?.length && <small className="workspace-muted">Após {activity.dependsOn.map((id) =>
+            bulletin.activities?.find((item) => item.id === id)?.title ?? id).join(', ')}</small>}
         </div>
         <div className="operation-actions"><WorkspaceBadge tone={activity.completedAt ? 'green' : 'amber'}>{activity.completedAt ? 'Concluída' : 'Pendente'}</WorkspaceBadge>
           {(editable || approved || bulletin.status === 'PUBLICADO' && !activity.blocking) &&

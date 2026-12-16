@@ -64,13 +64,25 @@ internal static class OfficeRows
         Map("boletim", s => s.Bulletins, b => b.Id),
         new CollectionMap<Restriction>("ocorrencia", s => s.Restrictions, r => $"{r.PointCode}/{r.End:yyyy-MM-dd}"),
         new CollectionMap<Flag>("bandeira", s => s.Flags, f => $"{f.BulletinId:D}/{f.PointCode}"),
-        Map("auditoria", s => s.Audits, a => a.Id)
+        Map("auditoria", s => s.Audits, a => a.Id),
+        new CollectionMap<FlagNote>("nota-mastro", s => s.FlagNotes, n => n.PointCode),
+        Map("consolidado-anual", s => s.AnnualSnapshots, a => a.Id),
+        Map("planilha-trocas", s => s.FlagPlans, p => p.Id)
     ];
+
+    private const string StockKind = "estoque-sinalizacao";
+    private const string DocumentKind = "documento-boletim";
 
     public static Dictionary<(string Kind, string Key), OfficeRow> Pack(OfficeState state)
     {
         var rows = new Dictionary<(string, string), OfficeRow>();
-        foreach (var row in Collections.SelectMany(map => map.Pack(state)))
+        var rowsToPack = Collections.SelectMany(map => map.Pack(state)).Concat(state.PublicationDocuments.Select(d => new OfficeRow
+        {
+            Kind = DocumentKind, Key = d.Key.ToString("D"), Payload = JsonSerializer.Serialize(d.Value, Json)
+        }));
+        if (state.FlagInventory is { } inventory)
+            rowsToPack = rowsToPack.Append(new OfficeRow { Kind = StockKind, Key = "atual", Payload = JsonSerializer.Serialize(inventory, Json) });
+        foreach (var row in rowsToPack)
         {
             if (string.IsNullOrWhiteSpace(row.Key) || row.Key.Length > 220 || !rows.TryAdd((row.Kind, row.Key), row))
                 throw new InvalidDataException($"Identificador vazio, inválido ou repetido em {row.Kind}: {row.Key}");
@@ -83,7 +95,10 @@ internal static class OfficeRows
         var lookup = rows.ToLookup(r => r.Kind);
         var result = new OfficeState();
         foreach (var collection in Collections) collection.Restore(result, lookup);
-        if (Collections.Sum(c => c.Pack(result).Count()) != lookup.Sum(g => g.Count()))
+        if (lookup[StockKind].SingleOrDefault() is { } stock) result.FlagInventory = Unpack<FlagStock>(stock);
+        foreach (var doc in lookup[DocumentKind]) result.PublicationDocuments.Add(Guid.ParseExact(doc.Key, "D"), Unpack<PublicationDocument>(doc));
+        var knownCount = Collections.Sum(c => c.Pack(result).Count()) + result.PublicationDocuments.Count + (result.FlagInventory is null ? 0 : 1);
+        if (knownCount != lookup.Sum(g => g.Count()))
             throw new InvalidDataException("A base contém um tipo de registro não suportado por esta versão.");
         return result;
     }

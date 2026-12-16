@@ -23,7 +23,8 @@ internal static class BulletinRoutes
         api.MapPost("/boletins", (BulletinRequest input, Workflow flow, ClaimsPrincipal user, CancellationToken ct) =>
             flow.Generate(input, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
         api.MapGet("/boletins/{id:guid}/documento/{format}", (Guid id, string format, IOfficeStore store, CancellationToken ct) =>
-            store.Read<IResult>(s => s.Bulletins.SingleOrDefault(b => b.Id == id) is { } b ? BulletinFiles.Export(b, format) : Results.NotFound(), ct))
+            store.Read<IResult>(s => s.Bulletins.SingleOrDefault(b => b.Id == id) is { } b
+                ? BulletinFiles.Export(b, format, s.PublicationDocuments.GetValueOrDefault(id)) : Results.NotFound(), ct))
             .RequireAuthorization("BAL_OPERAR");
         api.MapGet("/boletins/calculo", (DateOnly? referencia, BulletinPreparation preparation, IOfficeStore store, CancellationToken ct) =>
         {
@@ -33,7 +34,7 @@ internal static class BulletinRoutes
         }).RequireAuthorization("BAL_OPERAR");
         api.MapGet("/boletins/{id:guid}/memoria", (Guid id, IOfficeStore store, CancellationToken ct) =>
             store.Read<IResult>(s => s.Bulletins.SingleOrDefault(b => b.Id == id) is { } b
-                ? Results.Ok(Memory(s, b.End, b.Points)) : Results.NotFound(), ct)).RequireAuthorization("BAL_OPERAR");
+                ? Results.Ok(Memory(s, b.End, b.Points, b.Calculation)) : Results.NotFound(), ct)).RequireAuthorization("BAL_OPERAR");
         api.MapGet("/boletins/preparacao", (DateOnly? referencia, string? categoria, [AsParameters] PageQuery page,
             [AsParameters] LocationQuery location, IOfficeStore store, CancellationToken ct) =>
         {
@@ -56,7 +57,7 @@ internal static class BulletinRoutes
         publication.MapPut("/checklist", (Guid id, ReviewChecklist input, PublicationControl control, ClaimsPrincipal user, CancellationToken ct) =>
             control.Review(id, input, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
         publication.MapPost("/atividades", (Guid id, Activity input, PublicationControl control, ClaimsPrincipal user, CancellationToken ct) =>
-            control.AddActivity(id, input.Title, input.Blocking, input.Responsible, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
+            control.AddActivity(id, input.Title, input.Blocking, input.Responsible, EndpointSupport.Actor(user), ct, input.DependsOn)).RequireAuthorization("BAL_OPERAR");
         publication.MapPut("/atividades/{activityId:guid}", (Guid id, Guid activityId, ActivityState input, PublicationControl control, ClaimsPrincipal user, CancellationToken ct) =>
             control.CompleteActivity(id, activityId, input.Completed, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
         publication.MapPut("/programacao", (Guid id, Schedule input, PublicationControl control, ClaimsPrincipal user, CancellationToken ct) =>
@@ -70,14 +71,10 @@ internal static class BulletinRoutes
         return date;
     }
 
-    private static CalculationMemory Memory(OfficeState state, DateOnly end, BulletinPoint[] points)
-    {
-        var origins = state.LaboratoryResults.ToLookup(r => r.Sample.Id, r => r.Origin);
-        var csv = state.Batches.Where(b => b.SourceCsv is not null).SelectMany(b => b.Samples).Select(s => s.Id).ToHashSet();
-        return new(end, points, points.SelectMany(p => p.Classification.Evidence).DistinctBy(s => s.Id)
-            .ToDictionary(s => s.Id, s => origins[s.Id].FirstOrDefault() ?? (csv.Contains(s.Id) ? "CSV" : null)),
-            points.ToDictionary(p => p.Point.Code, p => TechnicalReports.Five(p, end)));
-    }
+    private static CalculationMemory Memory(OfficeState state, DateOnly end, BulletinPoint[] points, CalculationRun? calculation = null) =>
+        new(end, points, calculation?.Origins ?? BulletinPreparation.Origins(state, points),
+            points.ToDictionary(p => p.Point.Code, p => TechnicalReports.Five(p, end)),
+            calculation?.Id, calculation?.At, calculation?.Actor);
 
     internal static bool Matches(Bulletin bulletin, LocationQuery location, PeriodQuery period, string? type) =>
         period.Includes(bulletin.End) && EndpointSupport.Contains(bulletin.Type, type) &&
@@ -88,8 +85,9 @@ internal static class BulletinRoutes
         BulletinPeriod? OwnPeriod, Guid? Revises, Guid? ReissuesDraft);
     private sealed record BulletinReview(bool Approve, ReviewChecklist? Checklist);
     private sealed record ReviewNote(string Note);
-    private sealed record Activity(string Title, bool Blocking, string Responsible);
+    private sealed record Activity(string Title, bool Blocking, string Responsible, Guid[]? DependsOn);
     private sealed record ActivityState(bool Completed);
     private sealed record Schedule(DateTimeOffset? At);
-    private sealed record CalculationMemory(DateOnly End, BulletinPoint[] Points, Dictionary<string, string?> Origins, Dictionary<string, string[]> Series);
+    private sealed record CalculationMemory(DateOnly End, BulletinPoint[] Points, Dictionary<string, string?> Origins,
+        Dictionary<string, string[]> Series, Guid? CalculationId, DateTimeOffset? CalculatedAt, string? Actor);
 }

@@ -104,14 +104,23 @@ public sealed class SampleRecords(IOfficeStore store)
             if (HasDistinctResults(group))
             {
                 var resolved = Preferred(group);
-                if (resolved is not null) yield return resolved.Sample;
+                if (resolved is not null) yield return WithCollection(resolved);
             }
             else
             {
-                yield return group.OrderByDescending(r => r.EnteredAt).First().Sample;
+                yield return WithCollection(group.OrderByDescending(r => r.EnteredAt).First());
             }
         }
     }
+
+    private static Sample WithCollection(LaboratoryResult row) => row.Sample with
+    {
+        CollectionKey = System.Text.Json.JsonSerializer.Serialize(new object?[]
+        {
+            row.Origin, row.LaboratoryId?.ToString() ?? row.Sample.Laboratory.ToUpperInvariant(),
+            row.SampleCode.ToUpperInvariant(), row.CollectedAt.UtcTicks
+        })
+    };
 
     public static LaboratoryResult? Preferred(IEnumerable<LaboratoryResult> entries)
     {

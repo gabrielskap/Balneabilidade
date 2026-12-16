@@ -1,12 +1,13 @@
 import { Fragment, useState, type ComponentProps, type FormEvent } from 'react'
-import { bulletinStatus, dateLabel, priorSunday, request, today, type Bulletin, type BulletinSummary, type Reading } from '../../api/balneabilidade'
+import { bulletinStatus, dateLabel, priorSunday, request, timeLabel, today, type Bulletin, type BulletinSummary, type Reading } from '../../api/balneabilidade'
 import { CatalogPanel } from './Registry'
 import { criterionCatalogs } from './registryCatalogs'
 import type { PanelProps } from './Panels'
 import { useOptions, useRows } from './useRows'
 import { WorkspaceBadge, WorkspaceHeading, WorkspaceNotice, WorkspacePanelTitle, WorkspaceTabs } from './Workspace'
 
-type Memory = { end: string; points: Bulletin['points']; series: Record<string, string[]>; origins: Record<string, string | null> }
+type Memory = { end: string; points: Bulletin['points']; series: Record<string, string[]>; origins: Record<string, string | null>
+  calculationId?: string; calculatedAt?: string; actor?: string }
 const tabs = [['legal', 'Padrões Legais'], ['oms', 'Critérios OMS'], ['anual', 'Critérios Anuais'],
   ['memoria', 'Memória de cálculo e análise técnica'], ['cinco', 'Consulta Interna 5 Amostras']] as const
 const catalogs = criterionCatalogs()
@@ -132,6 +133,11 @@ function CalculationView({ kind, preview, session, run, revision, openView, bull
     </> : row && memory ? <>
       <p className="workspace-muted">{!!row.classification.criteria?.length && <><strong>Critérios registrados</strong> {row.classification.criteria.join(' · ')} · </>}
         <strong>Amostras consideradas</strong> {row.classification.evidence.length}</p>
+      {row.engineVersion && <p className="workspace-muted"><strong>Versão do cálculo</strong> {row.engineVersion}
+        {memory.calculatedAt && <> · {timeLabel(memory.calculatedAt)} · {memory.actor}</>}</p>}
+      {!!row.criteriaSnapshot?.length && <details><summary>Versões dos critérios desta memória</summary>
+        <ul>{row.criteriaSnapshot.map((criterion) => <li key={criterion.id}>{criterion.description} · versão {criterion.version}</li>)}</ul>
+      </details>}
       <div className="operation-table"><table>
         <thead><tr>{['Ordem', 'Data real', 'Domingo informado', 'Origem do valor', 'Resultado', 'Considerada'].map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
         <tbody>{[...row.classification.evidence].sort((a, b) => a.collectedOn.localeCompare(b.collectedOn)).map((reading, index) =>

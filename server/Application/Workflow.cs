@@ -4,7 +4,8 @@ using Microsoft.VisualBasic.FileIO;
 
 namespace Balneabilidade.Application;
 
-public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation, WhoPercentile95 who, IReadOnlyList<CoastalTown> towns)
+public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation, WhoPercentile95 who, IReadOnlyList<CoastalTown> towns,
+    IPublicationDocumentRenderer publicationDocuments)
 {
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
     public static IEnumerable<Sample> Approved(OfficeState state) => state.Batches
@@ -144,7 +145,8 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
             var prefix = type switch { "EMERGENCIAL" => "EME", "CONVENIADO" => $"CON-{municipality}", "INTENSIFICADO" => "INT", _ => "SEM" };
             var bulletin = new Bulletin(Guid.NewGuid(), $"{prefix}-{end:yyyyMMdd}", end, versions.Length + 1,
                 "EM_REVISAO", DateTimeOffset.UtcNow, null, rows, published?.Id ?? draft?.Revises, source is null ? null : reason, null,
-                type, municipality, actor, source?.GenerationReason ?? (source is null ? reason : null), own, partner, intensive, draft?.Id);
+                type, municipality, actor, source?.GenerationReason ?? (source is null ? reason : null), own, partner, intensive, draft?.Id,
+                Calculation: new(Guid.NewGuid(), BulletinPreparation.EngineVersion, DateTimeOffset.UtcNow, actor, BulletinPreparation.Origins(state, rows)));
             if (draft is not null)
                 state.Bulletins[state.Bulletins.IndexOf(draft)] = draft with { Status = "REEMITIDO", Schedule = null };
             state.Bulletins.Add(bulletin);
@@ -188,14 +190,18 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
                 state.Bulletins[state.Bulletins.IndexOf(original)] = original with { Status = "SUBSTITUIDO" };
                 OfficeAudit.Record(state, actor, "Substituir boletim", original.Id.ToString(), original.Status, "SUBSTITUIDO");
             }
+            var plan = FlagOperations.CurrentPlan(state, id);
             foreach (var row in previous.Points)
             {
                 var expected = FlagOperations.Color(row.Classification.Status);
                 if (expected is null) continue;
                 var installed = state.Flags.LastOrDefault(f => f.PointCode == row.Point.Code && f.Installed != null)?.Installed;
-                state.Flags.Add(new(id, row.Point.Code, expected, installed, null));
+                state.Flags.Add(new(id, row.Point.Code, expected, installed, null,
+                    PlanId: plan?.Rows.Any(p => p.Code == row.Point.Code) == true ? plan.Id : null));
             }
             updated = updated with { PublishedAt = DateTimeOffset.UtcNow };
+            var pdf = publicationDocuments.Render(updated);
+            state.PublicationDocuments.Add(id, new(pdf, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(pdf))));
             Communications.Notice(state, "Boletim publicado", $"{updated.Code}, versão {updated.Revision}, disponível no portal.", updated.Code);
         }
         state.Bulletins[state.Bulletins.IndexOf(previous)] = updated;
@@ -208,7 +214,8 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         bulletin.Activities?.Any(a => a.Blocking && a.CompletedAt is null) != true;
 
     public Task<Flag> UpdateFlag(string code, string installed, string actor, CancellationToken token,
-        Guid? bulletinId = null, string? mastStatus = null, string? observation = null, DateTimeOffset? executedAt = null) => store.Write(state =>
+        Guid? bulletinId = null, string? mastStatus = null, string? observation = null, DateTimeOffset? executedAt = null,
+        bool? swapped = null) => store.Write(state =>
     {
         if (installed is not ("VERDE" or "VERMELHA" or "SEM_BANDEIRA"))
             throw new WorkflowException("Informe a bandeira instalada.");
@@ -218,11 +225,14 @@ public sealed class Workflow(IOfficeStore store, BulletinPreparation preparation
         if (observation?.Length > 500 || executedAt > DateTimeOffset.UtcNow ||
             mastStatus is not (null or "OK" or "MANUTENCAO" or "SEM_MASTRO"))
             throw new WorkflowException("Confira a data de execução, a situação do mastro e a observação.");
+        if (swapped == false && string.IsNullOrWhiteSpace(observation))
+            throw new WorkflowException("Informe o motivo da troca não executada.");
         var index = state.Flags.FindIndex(f => f.BulletinId == current?.Id && f.PointCode == code);
         if (index < 0) throw new WorkflowException("Ponto sem sinalização no boletim vigente.", 404);
         var previous = state.Flags[index];
         var updated = previous with { Installed = installed, UpdatedAt = DateTimeOffset.UtcNow, ExecutedAt = executedAt,
-            MastStatus = mastStatus ?? previous.MastStatus, Observation = observation?.Trim() ?? previous.Observation };
+            MastStatus = mastStatus ?? previous.MastStatus, Observation = observation?.Trim() ?? previous.Observation,
+            Swapped = swapped ?? previous.Swapped };
         state.Flags[index] = updated;
         OfficeAudit.Record(state, actor, "Registrar bandeira em campo", code, previous, updated);
         return updated;

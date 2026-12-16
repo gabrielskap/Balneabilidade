@@ -4,7 +4,13 @@ using Balneabilidade.Domain;
 namespace Balneabilidade.Application;
 
 public record AnnualSnapshot(Guid Id, int Year, int Version, DateTimeOffset At, string Actor, int Points,
-    int Samples, int Suitable, int Unsuitable);
+    int Samples, int Suitable, int Unsuitable, AnnualPointSnapshot[]? PointDetails = null, AnnualAreaSnapshot[]? Areas = null,
+    AnnualSource[]? Sources = null);
+public record AnnualPointSnapshot(string Code, string Beach, string Municipality, string Basin, int Collections,
+    int Suitable, int Unsuitable, int Indeterminate, string[] SampleIds);
+public record AnnualAreaSnapshot(string Level, string Name, int Points, int Collections, int Suitable, int Unsuitable, int Indeterminate);
+public record AnnualSource(Guid BulletinId, string Code, int Version, DateOnly End, string PointCode, string Status,
+    string? Category, Guid? InheritedFrom, string? EngineVersion, string[] Criteria, ClassificationRule[]? CriteriaSnapshot);
 public record TechnicalReport(string[] Columns, string[][] Rows);
 
 public sealed class TechnicalReports(IOfficeStore store, IReadOnlyList<CoastalTown> towns, WhoPercentile95 who)
@@ -20,13 +26,36 @@ public sealed class TechnicalReports(IOfficeStore store, IReadOnlyList<CoastalTo
             if (versions.Length > 0 && state.AnnualSnapshots.Any(item => item.Year > year))
                 throw new WorkflowException("Somente o último ano consolidado pode ser reemitido.", 409);
             var samples = Workflow.Approved(state).Where(item => item.CollectedOn.Year == year).ToArray();
-            var published = Publications(state, year).Where(item => item.Type == "SEMANAL").SelectMany(item => item.Points).ToArray();
+            var published = Publications(state, year).Where(item => item.Type == "SEMANAL")
+                .SelectMany(b => b.Points.Select(p => (Bulletin: b, Row: p))).ToArray();
             if (samples.Length == 0 && published.Length == 0) throw new WorkflowException("Não há dados para consolidar neste ano.", 409);
+            var publications = published.ToLookup(p => p.Row.Point.Code);
+            var readings = samples.ToLookup(s => s.PointCode);
+            var codes = readings.Select(g => g.Key).Concat(publications.Select(g => g.Key)).Distinct().Order();
+            var pointDetails = codes.Select(code =>
+            {
+                var rows = publications[code];
+                var point = rows.LastOrDefault().Row?.Point ?? state.Points.FirstOrDefault(p => p.Code == code);
+                var basin = towns.FirstOrDefault(t => t.Id == point?.Registration?.MunicipalityId || t.Name == point?.Municipality)?.UgrhiName;
+                return new AnnualPointSnapshot(code, point?.Beach ?? "—", point?.Municipality ?? "—", basin ?? "—",
+                    Sample.CountCollections(readings[code]), rows.Count(p => p.Row.Classification.Status == "PROPRIA"),
+                    rows.Count(p => p.Row.Classification.Status == "IMPROPRIA"), rows.Count(p => p.Row.Classification.Status == "INDETERMINADA"),
+                    readings[code].Select(s => s.Id).Distinct().Order().ToArray());
+            }).ToArray();
+            var areas = pointDetails.SelectMany(p => new[] { (Level: "Litoral", Name: "Litoral", Point: p),
+                (Level: "UGRHI", Name: p.Basin, Point: p), (Level: "Município", Name: p.Municipality, Point: p) })
+                .GroupBy(r => (r.Level, r.Name))
+                .Select(g => new AnnualAreaSnapshot(g.Key.Level, g.Key.Name, g.Count(), g.Sum(r => r.Point.Collections),
+                    g.Sum(r => r.Point.Suitable), g.Sum(r => r.Point.Unsuitable), g.Sum(r => r.Point.Indeterminate))).ToArray();
+            var sources = published.Select(p => new AnnualSource(p.Bulletin.Id, p.Bulletin.Code, p.Bulletin.Revision, p.Bulletin.End,
+                p.Row.Point.Code, p.Row.Classification.Status, p.Row.Classification.Category, p.Row.InheritedFrom,
+                p.Row.EngineVersion, p.Row.Classification.Criteria ?? [], p.Row.CriteriaSnapshot)).ToArray();
             var next = new AnnualSnapshot(Guid.NewGuid(), year, versions.Length + 1, DateTimeOffset.UtcNow, actor,
-                samples.Select(s => s.PointCode).Concat(published.Select(p => p.Point.Code)).Distinct().Count(),
-                samples.Length, published.Count(p => p.Classification.Status == "PROPRIA"), published.Count(p => p.Classification.Status == "IMPROPRIA"));
+                pointDetails.Length, pointDetails.Sum(p => p.Collections), pointDetails.Sum(p => p.Suitable), pointDetails.Sum(p => p.Unsuitable),
+                pointDetails, areas, sources);
             state.AnnualSnapshots.Add(next);
-            OfficeAudit.Record(state, actor, "Consolidar ano", year.ToString(), versions.LastOrDefault()?.Id, next);
+            OfficeAudit.Record(state, actor, "Consolidar ano", year.ToString(), versions.LastOrDefault()?.Id,
+                new { next.Id, next.Version, next.Points, next.Samples, next.Suitable, next.Unsuitable });
             return next;
         }, token);
     }

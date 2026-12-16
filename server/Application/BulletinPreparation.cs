@@ -10,6 +10,16 @@ public record BulletinRequest(DateOnly? End, Guid? Revises, string? Reason, stri
 
 public sealed class BulletinPreparation(Conama274 conama)
 {
+    public const string EngineVersion = "BAL-1";
+
+    public static Dictionary<string, string?> Origins(OfficeState state, BulletinPoint[] points)
+    {
+        var origins = state.LaboratoryResults.ToLookup(r => r.Sample.Id, r => r.Origin);
+        var csv = state.Batches.Where(b => b.SourceCsv is not null).SelectMany(b => b.Samples).Select(s => s.Id).ToHashSet();
+        return points.SelectMany(p => p.Classification.Evidence).DistinctBy(s => s.Id)
+            .ToDictionary(s => s.Id, s => origins[s.Id].FirstOrDefault() ?? (csv.Contains(s.Id) ? "CSV" : null));
+    }
+
     public static DateOnly LastSunday(DateOnly date) => date.AddDays(date.DayOfWeek == DayOfWeek.Sunday ? -7 : -(int)date.DayOfWeek);
 
     public static PointMembership? InGroup(Point point, IReadOnlyDictionary<Guid, PointGroup> groups, DateOnly date, string name)
@@ -25,11 +35,10 @@ public sealed class BulletinPreparation(Conama274 conama)
         {
             var frequency = point.Registration?.Frequency ?? "SEMANAL";
             var start = reference.AddDays(frequency == "MENSAL" ? -7 : -34);
-            var count = samples[point.Code].Where(s => s.CollectedOn >= start && s.CollectedOn <= reference)
-                .Select(s => s.CollectedOn).Distinct().Count();
+            var count = Sample.CountCollections(samples[point.Code].Where(s => s.CollectedOn >= start && s.CollectedOn <= reference));
             var published = previous.Contains(point.Code);
             return new PreparationPoint(point.Code, point.Beach, point.Municipality, frequency, count, published,
-                InGroup(point, groups, reference, "Incondicionalmente Impróprio"), !published && (includeUnpublished || count == 5));
+                InGroup(point, groups, reference, "Incondicionalmente Impróprio"), !published && (includeUnpublished || count >= 5));
         }).Where(p => p.UnconditionallyUnsuitable is not null || p.NewPoint).OrderBy(p => p.Code).ToArray();
     }
 
@@ -59,7 +68,7 @@ public sealed class BulletinPreparation(Conama274 conama)
             if (!target)
             {
                 if (inherited?.GetValueOrDefault(point.Code) is { } entry)
-                    rows.Add(new(point, entry.Classification, last!.Id, entry.SourceMark, entry.FiveSamples, entry.CalculatedPeriod));
+                    rows.Add(entry with { InheritedFrom = last!.Id });
                 continue;
             }
             recalculated++;
@@ -70,16 +79,17 @@ public sealed class BulletinPreparation(Conama274 conama)
             var lastCollections = isMonthly ? selected.GroupBy(s => s.CollectedOn).OrderByDescending(g => g.Key)
                 .Take(5).SelectMany(g => g).ToArray() : null;
             var sanitary = restrictions.GetValueOrDefault(point.Code)?.Reason;
+            var applied = new List<ClassificationRule>();
             Classification classification;
             if (unsuitable is not null)
                 classification = new("IMPROPRIA", "Incondicionalmente Imprópria", unsuitable.Reason ?? "Vínculo incondicional vigente.",
                     selected.Where(s => s.CollectedOn >= period.End.AddDays(isMonthly ? -7 : -34)).ToArray(), ["BAL-REF027"]);
             else if (isMonthly)
-                classification = Monthly(state.Rules, selected, period.End, sanitary, established.Contains(point.Code));
+                classification = Monthly(state.Rules, selected, period.End, sanitary, established.Contains(point.Code), applied);
             else
-                classification = Weekly(state.Rules, point, selected, period.End, sanitary, established.Contains(point.Code));
+                classification = Weekly(state.Rules, point, selected, period.End, sanitary, established.Contains(point.Code), applied);
             rows.Add(new(point, classification, null, convenio ? "*" : intensive ? "**" : null, lastCollections,
-                new(period.End.AddDays(isMonthly ? -7 : -34), period.End)));
+                new(period.End.AddDays(isMonthly ? -7 : -34), period.End), applied.DistinctBy(r => r.Id).ToArray(), EngineVersion));
         }
         if (recalculated == 0) throw new WorkflowException("Nenhum ponto elegível no grupo e período selecionados.", 409);
         return rows.OrderBy(r => r.Point.Municipality).ThenBy(r => r.Point.Registration?.NorthDistance).ThenBy(r => r.Point.Beach).ToArray();
@@ -89,7 +99,7 @@ public sealed class BulletinPreparation(Conama274 conama)
         .Where(b => b.PublishedAt is not null).SelectMany(b => b.Points).Select(p => p.Point.Code).ToHashSet();
 
     private Classification Weekly(IEnumerable<ClassificationRule> rules, Point point, Sample[] samples,
-        DateOnly end, string? restriction, bool established)
+        DateOnly end, string? restriction, bool established, List<ClassificationRule> captured)
     {
         var evidence = samples.Where(s => s.CollectedOn >= end.AddDays(-34) && s.CollectedOn <= end &&
             (point.Marine || s.Indicator != Conama274.Enterococci)).OrderByDescending(s => s.CollectedOn).ToArray();
@@ -109,6 +119,7 @@ public sealed class BulletinPreparation(Conama274 conama)
                 continue;
             }
             foreach (var rule in available) applied.Add(RuleLabel(rule));
+            captured.AddRange(available);
             var lastDate = series.First().CollectedOn;
             if (series.Where(s => s.CollectedOn == lastDate && !Conama274.IsQualified(s))
                 .Any(s => available.Any(r => r.LastSample == true && SameLabel(r.Category, "Imprópria") &&
@@ -117,7 +128,7 @@ public sealed class BulletinPreparation(Conama274 conama)
                 results.Add((0, null));
                 continue;
             }
-            if (series.Any(Conama274.IsQualified) || !established && series.Select(s => s.CollectedOn).Distinct().Count() < 5)
+            if (series.Any(Conama274.IsQualified) || !established && !Conama274.HasFiveWeeks(series, end))
             {
                 results.Add((-1, null));
                 continue;
@@ -153,18 +164,20 @@ public sealed class BulletinPreparation(Conama274 conama)
     private static string RuleLabel(ClassificationRule r) => $"{r.Description} (v{r.Version}, {r.Indicator}, {r.Unit}, {r.Sign} {r.Limit})";
 
     private static Classification Monthly(IEnumerable<ClassificationRule> rules, Sample[] samples, DateOnly end, string? restriction,
-        bool established)
+        bool established, List<ClassificationRule> captured)
     {
         var evidence = samples.Where(s => s.CollectedOn >= end.AddDays(-7) && s.CollectedOn <= end).OrderByDescending(s => s.CollectedOn).ToArray();
         var active = rules.Where(r => r.Kind == "legal-mensal" && r.Start <= end && (r.End is null || r.End >= end) &&
             SameLabel(r.Category, "Imprópria")).ToArray();
         var criteria = active.Select(RuleLabel).ToArray();
         if (restriction is not null) return new("IMPROPRIA", null, restriction, evidence, criteria);
+        if (evidence.Length == 0) return new("INDETERMINADA", null, "Nenhuma amostra aprovada na janela mensal.", evidence);
         var readings = evidence.Select(s => (Sample: s, Rules: active.Where(r => r.Indicator == s.Indicator && r.Unit == s.Unit).ToArray())).ToArray();
+        captured.AddRange(readings.SelectMany(r => r.Rules));
         if (readings.Any(item => !Conama274.IsQualified(item.Sample) &&
             item.Rules.Any(r => Compare(item.Sample.Value, r.Sign, r.Limit!.Value))))
             return new("IMPROPRIA", null, "Resultado acima do limite aplicável na janela dos oito dias.", evidence, criteria);
-        if (!established && samples.Select(s => s.CollectedOn).Distinct().Count() < 5)
+        if (!established && Sample.CountCollections(samples) < 5)
             return new("INDETERMINADA", null, "Ponto novo com histórico inicial insuficiente.", evidence, criteria);
         if (active.Length == 0 || readings.Any(item => item.Rules.Length == 0 || Conama274.IsQualified(item.Sample)))
             return new("INDETERMINADA", null, "Falta padrão mensal aplicável ou há leitura censurada.", evidence, criteria);

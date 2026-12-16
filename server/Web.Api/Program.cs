@@ -12,6 +12,7 @@ builder.Services.AddSingleton<IOfficeStore>(_ => new FileOfficeStore(
 builder.Services.AddSingleton<Conama274>();
 builder.Services.AddSingleton<WhoPercentile95>();
 builder.Services.AddScoped<Workflow>();
+builder.Services.AddSingleton<IPublicationDocumentRenderer, PublicationPdfRenderer>();
 builder.Services.AddScoped<PublicationControl>();
 builder.Services.AddScoped<TechnicalReports>();
 builder.Services.AddHostedService<PublicationWorker>();

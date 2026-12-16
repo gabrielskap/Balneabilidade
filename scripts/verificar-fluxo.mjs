@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 
 const base = process.env.BAL_API_URL || 'http://127.0.0.1:5080/api/v1/balneabilidade'
 const client = () => {
@@ -181,6 +182,8 @@ const published = (await anonymous('/publico/boletim')).bulletin
 const publishedOverview = await technician('/visao-geral')
 await anonymous('/boletins/' + draft.id + '/memoria', { status: 401 })
 const memory = await technician('/boletins/' + draft.id + '/memoria')
+assert.ok(memory.calculationId && memory.calculatedAt)
+assert.equal(memory.points.find((point) => point.point.code === first.code).engineVersion, 'BAL-1')
 assert.equal(memory.series[first.code].length, 5)
 assert.ok(memory.points.some((point) => point.point.code === first.code))
 const preview = await technician('/boletins/calculo?referencia=' + sunday)
@@ -196,7 +199,10 @@ assert.deepEqual(history.items.map((b) => b.id), [published.id])
 assert.deepEqual((await anonymous('/publico/boletins?municipio=105&ponto=' + first.code)).items, [])
 assert.equal(published.id, draft.id)
 assert.ok(!Object.hasOwn(published.points[0], 'evidence'))
-assert.ok((await (await anonymous('/publico/boletins/' + draft.id + '/pdf')).text()).startsWith('%PDF-1.4'))
+const publishedPdf = await anonymous('/publico/boletins/' + draft.id + '/pdf')
+const pdfBytes = Buffer.from(await publishedPdf.arrayBuffer())
+assert.ok(pdfBytes.toString().startsWith('%PDF-1.4'))
+assert.equal(publishedPdf.headers.get('etag'), '"' + createHash('sha256').update(pdfBytes).digest('hex').toUpperCase() + '"')
 assert.equal(Buffer.from(await (await anonymous('/publico/boletins/' + draft.id + '/xlsx')).arrayBuffer()).subarray(0, 2).toString(), 'PK')
 assert.match(await (await anonymous('/publico/boletins/' + draft.id + '/html')).text(), /Praia de Teste/)
 await alteracao('praias', beach, { name: 'Praia Renomeada' })
@@ -223,6 +229,16 @@ const successor = await technician('/boletins', { method: 'POST', data: { end: s
 assert.equal(successor.revision, 3)
 assert.equal((await technician('/sinalizacao/planilha')).bulletin.id, successor.id)
 await operator('/sinalizacao/planilha', { status: 403 })
+await alteracao('operadores', op, { active: true })
+const planOne = await technician('/sinalizacao/planilha', { method: 'POST', data: { bulletinId: successor.id } })
+const planTwo = await technician('/sinalizacao/planilha', { method: 'POST', data: { bulletinId: successor.id } })
+assert.equal(planTwo.version, planOne.version + 1)
+assert.ok(planTwo.rows.some((row) => row.code === second.code))
+const receipt = { at: new Date().toISOString(), evidence: 'Confirmação de recebimento da operadora de teste' }
+await technician('/sinalizacao/planilha/' + planOne.id + '/recebimento', { method: 'PUT', data: receipt, status: 409 })
+const received = await technician('/sinalizacao/planilha/' + planTwo.id + '/recebimento', { method: 'PUT', data: receipt })
+assert.equal(Date.parse(received.receivedAt), Date.parse(receipt.at))
+await technician('/sinalizacao/planilha', { method: 'POST', data: { bulletinId: successor.id }, status: 409 })
 assert.equal((await anonymous('/publico/boletim')).bulletin.id, draft.id)
 await technician('/boletins/' + successor.id + '/revisao', { method: 'POST', data: { approve: true, checklist } })
 const withActivity = await technician('/boletins/' + successor.id + '/atividades', {
@@ -230,7 +246,12 @@ const withActivity = await technician('/boletins/' + successor.id + '/atividades
 })
 await technician('/boletins/' + successor.id + '/publicacao', { method: 'POST', status: 409 })
 const activity = withActivity.activities[0]
+const dependent = (await technician('/boletins/' + successor.id + '/atividades', { method: 'POST',
+  data: { title: 'Validar recebimento', responsible: 'Equipe de teste', blocking: true, dependsOn: [activity.id] } })).activities.at(-1)
+await technician('/boletins/' + successor.id + '/atividades/' + dependent.id, { method: 'PUT', data: { completed: true }, status: 409 })
 await technician('/boletins/' + successor.id + '/atividades/' + activity.id, { method: 'PUT', data: { completed: true } })
+await technician('/boletins/' + successor.id + '/atividades/' + dependent.id, { method: 'PUT', data: { completed: true } })
+await technician('/boletins/' + successor.id + '/atividades/' + activity.id, { method: 'PUT', data: { completed: false }, status: 409 })
 const scheduledAt = new Date(Date.now() + 3000).toISOString()
 await operator('/boletins/' + successor.id + '/programacao', { method: 'PUT', data: { at: scheduledAt }, status: 403 })
 await technician('/boletins/' + successor.id + '/programacao', { method: 'PUT', data: { at: scheduledAt } })
@@ -240,6 +261,16 @@ while ((await anonymous('/publico/boletim')).bulletin?.id !== successor.id && Da
 }
 assert.equal((await anonymous('/publico/boletim')).bulletin.id, successor.id)
 await anonymous('/publico/boletins/' + draft.id + '/pdf', { status: 404 })
+const originalPdf = await technician('/boletins/' + draft.id + '/documento/pdf')
+assert.deepEqual(Buffer.from(await originalPdf.arrayBuffer()), pdfBytes)
+const successorReturn = (await operator('/sinalizacao/retornos')).items
+  .find(row => row.bulletin.id === successor.id && row.flag.pointCode === second.code)
+assert.equal(Date.parse(successorReturn.deadline), Date.parse(receipt.at) + 24 * 60 * 60 * 1000)
+await operator('/bandeiras/' + second.code, { method: 'PUT', data: { installed: 'VERMELHA', swapped: false }, status: 400 })
+await operator('/bandeiras/' + second.code, { method: 'PUT',
+  data: { installed: 'VERMELHA', swapped: false, observation: 'Instalação já estava correta.' } })
+assert.equal((await operator('/sinalizacao/retornos')).items
+  .find(row => row.bulletin.id === successor.id && row.flag.pointCode === second.code).flag.swapped, false)
 assert.ok((await technician('/auditoria')).items.some((a) => a.action === 'Substituir boletim'))
 const emergencyGroup = await cadastro('grupos', { description: 'Incondicionalmente Impróprio', publish: true, sundayFromAutoLab: false,
   exclusive: false, start: date(-50) })
@@ -341,7 +372,12 @@ await technician('/relatorios/mensal/' + reportYear + '?primeiroMes=9&ultimoMes=
 assert.match(await (await technician('/auditoria?busca=publicar&formato=csv')).text(), /Integra/)
 await anonymous('/relatorios/cinco/' + reportYear + '?formato=csv', { status: 401 })
 assert.equal((await technician('/relatorios/consolidado/' + reportYear, { method: 'POST' })).version, 1)
+const firstAnnualVersion = await technician('/relatorios/consolidado/' + reportYear + '/versoes/1')
+assert.ok(firstAnnualVersion.pointDetails.some(p => p.code === first.code))
+assert.ok(firstAnnualVersion.areas.some(area => area.level === 'Município' && area.name === 'Santos'))
+assert.ok(firstAnnualVersion.sources.some(source => source.bulletinId === successor.id && source.engineVersion === 'BAL-1'))
 assert.equal((await technician('/relatorios/consolidado/' + reportYear, { method: 'POST' })).version, 2)
+assert.deepEqual(await technician('/relatorios/consolidado/' + reportYear + '/versoes/1'), firstAnnualVersion)
 assert.deepEqual((await technician('/relatorios/anos')).items, [reportYear])
 const firstPage = await technician('/pontos?municipio=485&pageSize=1')
 const secondPage = await technician('/pontos?municipio=485&pageSize=1&page=2')

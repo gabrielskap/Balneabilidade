@@ -9,12 +9,16 @@ public sealed class PublicationControl(IOfficeStore store)
             return b with { Checklist = checklist };
         });
 
-    public Task<Bulletin> AddActivity(Guid id, string title, bool blocking, string responsible, string actor, CancellationToken token)
+    public Task<Bulletin> AddActivity(Guid id, string title, bool blocking, string responsible, string actor, CancellationToken token,
+        Guid[]? dependsOn = null)
         => Update(id, actor, "Adicionar atividade de publicação", token, b =>
         {
             CheckActivity(b, blocking);
+            var dependencies = dependsOn?.Distinct().ToArray() ?? [];
+            if (dependencies.Any(id => b.Activities?.Any(a => a.Id == id) != true))
+                throw new WorkflowException("Selecione predecessoras deste boletim.");
             var activity = new PublicationActivity(Guid.NewGuid(), Registry.Text(title, 180, "atividade"),
-                blocking, Registry.Text(responsible, 120, "responsável"));
+                blocking, Registry.Text(responsible, 120, "responsável"), DependsOn: dependencies);
             return b with { Activities = [..b.Activities ?? [], activity], Schedule = blocking ? null : b.Schedule };
         });
 
@@ -25,6 +29,10 @@ public sealed class PublicationControl(IOfficeStore store)
             var target = activities.SingleOrDefault(a => a.Id == activityId) ?? throw new WorkflowException("Atividade não encontrada.", 404);
             CheckActivity(b, target.Blocking);
             if (completed == (target.CompletedAt is not null)) return b;
+            if (completed && (target.DependsOn ?? []).Any(id => !activities.Any(a => a.Id == id && a.CompletedAt is not null)))
+                throw new WorkflowException("Conclua as atividades predecessoras.", 409);
+            if (!completed && activities.Any(a => a.CompletedAt is not null && a.DependsOn?.Contains(activityId) == true))
+                throw new WorkflowException("Reabra primeiro as atividades concluídas que dependem desta.", 409);
             return b with
             {
                 Activities = activities.Select(a => a.Id != activityId ? a : a with

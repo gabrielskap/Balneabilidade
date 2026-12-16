@@ -9,7 +9,11 @@ public record CoordinateInput(string Kind, double? Latitude, double? Longitude, 
 public record PointMembership(Guid GroupId, DateOnly Start, string? Reason, DateOnly? End = null,
     Guid Id = default, int[]? CollectionDays = null);
 public record Sample(string Id, string PointCode, DateOnly CollectedOn, string Indicator, decimal Value,
-    string Qualifier, string Unit, string Laboratory, DateOnly? ReferenceSunday = null);
+    string Qualifier, string Unit, string Laboratory, DateOnly? ReferenceSunday = null, string? CollectionKey = null)
+{
+    public static int CountCollections(IEnumerable<Sample> samples) => samples
+        .Select(s => (s.PointCode, s.CollectedOn, s.CollectionKey)).Distinct().Count();
+}
 public record Classification(string Status, string? Category, string Reason, Sample[] Evidence, string[]? Criteria = null);
 public record AnnualResult(string PointCode, int SampleCount, decimal? Percentile95, string? Grade);
 
@@ -45,7 +49,7 @@ public sealed class Conama274
 
             // O valor censurado permanece no histórico. A política institucional para
             // substituição numérica em séries ainda precisa de homologação.
-            if (readings.Any(IsQualified) || !established && readings.Select(s => s.CollectedOn).Distinct().Count() < 5)
+            if (readings.Any(IsQualified) || !established && !HasFiveWeeks(readings, end))
             {
                 grades.Add(-1);
                 continue;
@@ -62,6 +66,8 @@ public sealed class Conama274
     }
 
     public static bool IsQualified(Sample sample) => sample.Qualifier is "<" or ">";
+    public static bool HasFiveWeeks(IEnumerable<Sample> samples, DateOnly end) =>
+        samples.Select(s => (end.DayNumber - s.CollectedOn.DayNumber) / 7).Distinct().Count() >= 5;
 }
 
 public sealed class WhoPercentile95

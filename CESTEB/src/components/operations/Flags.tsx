@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { dateLabel, request, timeLabel, type Flag, type Point } from '../../api/balneabilidade'
+import { dateLabel, request, timeLabel, type BulletinSummary, type Flag, type Point } from '../../api/balneabilidade'
 import { Listing, type PanelProps } from './Panels'
 import { CatalogPanel } from './Registry'
 import QueryFilters from './QueryFilters'
@@ -11,9 +11,11 @@ import { WorkspaceBadge, WorkspaceHeading, WorkspaceNotice, WorkspacePanelTitle,
 type Bulletin = { id: string; code: string; revision: number; end: string; publishedAt: string | null }
 type MastNote = { pointCode: string; mastStatus: string; observation: string }
 type Comparison = Flag & { bulletinId: string; municipality?: string; beach?: string; note?: MastNote; mastStatus?: string }
-type Return = { bulletin: Bulletin; flag: Flag & { mastStatus?: string; observation?: string; executedAt?: string }; late: boolean }
+type Return = { bulletin: Bulletin; flag: Flag & { mastStatus?: string; observation?: string; executedAt?: string; swapped?: boolean | null }
+  late: boolean; deadline?: string | null }
 type Stock = { green: number; red: number; masts: number; at: string; updatedBy: string }
-type Plan = { bulletin: Bulletin | null; operator: { name: string; emails: string[] } | null
+type Plan = { bulletin: Bulletin | null; operator: { name: string; emails: string[] } | null; canGenerate: boolean
+  saved?: { id: string; version: number; at: string; receivedAt?: string; receiptEvidence?: string } | null
   rows: { code: string; municipality: string; beach: string; previous?: string; next: string; mastStatus?: string; reason: string; observation?: string }[] }
 const tabs = [['comparativo', 'Comparativo de sinalização'], ['planilha', 'Planilha de trocas'], ['retornos', 'Retornos e prazo de 24h'],
   ['estoque', 'Estoque (mínimos 50/10)'], ['operadoras', 'Empresa Operadora']] as const
@@ -43,7 +45,7 @@ export function Flags(props: PanelProps) {
       bulletin={bulletin.rows?.bulletin} onClose={() => open(undefined)} />}
     {tab === 'comparativo' && <FlagComparison revision={props.revision} bulletin={bulletin.rows?.bulletin}
       onReport={(row) => open('return', row)} />}
-    {tab === 'planilha' && technician && <FlagPlan revision={props.revision} />}
+    {tab === 'planilha' && technician && <FlagPlan {...props} />}
     {tab === 'retornos' && <FlagReturns revision={props.revision} />}
     {tab === 'estoque' && <FlagInventory {...props} />}
     {tab === 'operadoras' && technician && <CatalogPanel catalog={operators} session={props.session} createLabel="Nova empresa operadora" cardLayout="operators" />}
@@ -94,12 +96,14 @@ function FlagEditor({ mode, point, bulletin, session, revision, run, onClose }: 
     const mastStatus = data.get('mastStatus') || null
     const observation = data.get('observation')
     const executedAt = data.get('executedAt')
+    const swapped = data.get('swapped')
     void run(async () => {
       if (mode === 'return' && !bulletin) throw new Error('Aguarde a consulta do boletim vigente.')
       await request(mode === 'note' ? '/sinalizacao/mastros/' + code : '/bandeiras/' + code, { method: 'PUT', csrf: session.csrfToken,
         data: mode === 'note' ? { mastStatus, observation } : {
           bulletinId: bulletin?.id, installed: data.get('installed'), mastStatus, observation,
-          executedAt: executedAt ? new Date(String(executedAt)).toISOString() : null,
+          executedAt: executedAt ? new Date(String(executedAt) + '-03:00').toISOString() : null,
+          swapped: swapped ? swapped === 'sim' : null,
         } })
       onClose()
     }, mode === 'note' ? 'Informação do mastro registrada.' : 'Retorno de campo registrado.')
@@ -116,7 +120,9 @@ function FlagEditor({ mode, point, bulletin, session, revision, run, onClose }: 
       {mode === 'return' && <>
         <label>Bandeira em campo<select name="installed" required defaultValue={point?.installed ?? ''}><option value="">Selecione</option>
           {Object.entries(colors).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Data e hora da execução<input name="executedAt" type="datetime-local" /></label>
+        <label>Troca executada?<select name="swapped" defaultValue=""><option value="">Não informado</option>
+          <option value="sim">Sim</option><option value="nao">Não</option></select></label>
+        <label>Data e hora da execução em São Paulo<input name="executedAt" type="datetime-local" /></label>
       </>}
       <label>Situação do mastro<select name="mastStatus" required={mode === 'note'} defaultValue={point?.note?.mastStatus ?? point?.mastStatus ?? ''}>
         <option value="">Selecione</option>{Object.entries(masts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
@@ -126,8 +132,10 @@ function FlagEditor({ mode, point, bulletin, session, revision, run, onClose }: 
   </section>
 }
 
-function FlagPlan({ revision }: { revision: number }) {
-  const { rows: plan, error } = useRows<Plan>('/sinalizacao/planilha', revision)
+function FlagPlan({ revision, session, run }: PanelProps) {
+  const [bulletinId, setBulletinId] = useState('')
+  const bulletins = useOptions<BulletinSummary>('/boletins', revision)
+  const { rows: plan, error } = useRows<Plan>('/sinalizacao/planilha' + (bulletinId ? '?boletim=' + bulletinId : ''), revision)
   if (error) return <p role="alert" className="operation-error">{error}</p>
   if (!plan) return <p role="status">Carregando planilha…</p>
   const bulletin = plan.bulletin
@@ -144,7 +152,31 @@ function FlagPlan({ revision }: { revision: number }) {
       {bulletin && <a className="operation-link workspace-action" download={'trocas-' + bulletin.code + '-v' + bulletin.revision + '.csv'}
         href={'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv)}>Baixar planilha CSV</a>}
     </WorkspacePanelTitle>
+    <div className="operation-grid">
+      <label>Boletim<select value={bulletinId} onChange={(event) => setBulletinId(event.target.value)}>
+        <option value="">Boletim em preparação ou última planilha</option>
+        {bulletins.rows?.map((item) => <option key={item.id} value={item.id}>{item.code} · versão {item.revision}</option>)}
+      </select></label>
+      {plan.canGenerate && bulletin && <div className="operation-actions"><button type="button" className="workspace-action"
+        onClick={() => void run(() => request('/sinalizacao/planilha', { method: 'POST',
+          data: { bulletinId: bulletin.id }, csrf: session.csrfToken }), 'Versão da planilha guardada.')}>
+        {plan.saved ? 'Gerar nova versão' : 'Guardar planilha'}
+      </button></div>}
+    </div>
+    {bulletins.error && <p role="alert" className="operation-error">{bulletins.error}</p>}
     <p className="workspace-muted">O envio à operadora depende da integração de notificações.</p>
+    {plan.saved && <p>Versão da planilha {plan.saved.version} · {timeLabel(plan.saved.at)}
+      {plan.saved.receivedAt && <> · Recebida em {timeLabel(plan.saved.receivedAt)} · {plan.saved.receiptEvidence}</>}</p>}
+    {plan.saved && !plan.saved.receivedAt && plan.operator && <form className="operation-grid workspace-filters" onSubmit={(event) => {
+      event.preventDefault()
+      const data = new FormData(event.currentTarget)
+      void run(() => request('/sinalizacao/planilha/' + plan.saved!.id + '/recebimento', { method: 'PUT', csrf: session.csrfToken,
+        data: { at: new Date(String(data.get('at')) + '-03:00').toISOString(), evidence: data.get('evidence') } }), 'Recebimento registrado.')
+    }}>
+      <label>Recebimento pela operadora em São Paulo<input name="at" type="datetime-local" step="1" required /></label>
+      <label>Evidência do recebimento<input name="evidence" required maxLength={500} /></label>
+      <div className="operation-actions"><button className="workspace-action primary">Registrar recebimento</button></div>
+    </form>}
     {plan.rows.length === 0 ? <p>Nenhuma troca ou intervenção prevista.</p> :
       <div className="operation-table"><table><thead><tr><th>Ponto</th><th>Cor anterior → nova</th><th>Mastro</th><th>Motivo / Informação adicional</th></tr></thead>
         <tbody>{plan.rows.map((row) => <tr key={row.code}><td><strong>{row.code} · {row.municipality} / {row.beach}</strong></td>
@@ -158,18 +190,19 @@ function FlagReturns({ revision }: { revision: number }) {
   const list = usePage<Return>('/sinalizacao/retornos', revision)
   return <section className="operation-panel" aria-label="Retornos e prazo de 24 horas">
     <WorkspaceNotice title="Prazo de 24 horas e retorno semanal">
-      O prazo é contado desde a publicação. Quando a data de execução não for informada, a consulta usa a data em que o retorno foi registrado.
+      O prazo começa no recebimento confirmado da planilha pela operadora. A ausência de retorno fica distinta de uma troca não executada.
     </WorkspaceNotice>
     <Listing list={list} columns={['Boletim / Ponto', 'Bandeira registrada', 'Mastro', 'Data da execução', 'Prazo / Observação']}
-      empty="Nenhum retorno ou sinalização pendente." render={({ flag, bulletin, late }) => {
+      empty="Nenhum retorno ou sinalização pendente." render={({ flag, bulletin, late, deadline }) => {
         const reported = flag.updatedAt ? flag.executedAt ?? flag.updatedAt : null
         return <tr key={bulletin.id + flag.pointCode}>
           <td><strong>{bulletin.code} v{bulletin.revision} · {flag.pointCode}</strong></td>
-          <td><Color value={flag.updatedAt ? flag.installed : null} /></td>
+          <td><Color value={flag.updatedAt ? flag.installed : null} />
+            {flag.swapped != null && <small>{flag.swapped ? 'Troca executada' : 'Troca não executada'}</small>}</td>
           <td>{flag.mastStatus ? masts[flag.mastStatus] : '—'}</td>
           <td>{flag.executedAt ? timeLabel(flag.executedAt) : '—'}</td>
           <td><WorkspaceBadge tone={late ? 'red' : reported ? 'green' : 'amber'}>
-            {reported ? late ? 'Fora do prazo' : 'Dentro do prazo' : late ? 'Prazo vencido' : 'Aguardando retorno'}
+            {!deadline ? 'Sem recebimento confirmado' : reported ? late ? 'Fora do prazo' : 'Dentro do prazo' : late ? 'Prazo vencido' : 'Aguardando retorno'}
           </WorkspaceBadge>{flag.observation && <small>{flag.observation}</small>}</td>
         </tr>
       }} />

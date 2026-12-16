@@ -16,7 +16,7 @@ internal static class PublicRoutes
         });
         portal.MapGet("/boletins/{id:guid}/{format}", (Guid id, string format, IOfficeStore store, CancellationToken ct) =>
             store.Read(s => s.Bulletins.SingleOrDefault(b => b.Id == id && b.Status == "PUBLICADO") is { } b
-                ? BulletinFiles.Export(b, format) : Results.NotFound(), ct))
+                ? BulletinFiles.Export(b, format, s.PublicationDocuments.GetValueOrDefault(id)) : Results.NotFound(), ct))
             .Produces(StatusCodes.Status200OK, typeof(byte[]), "application/pdf",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/html").Produces(404);
         portal.MapGet("/boletins/{id:guid}", async (Guid id, IOfficeStore store, CancellationToken ct) =>

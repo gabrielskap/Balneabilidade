@@ -26,7 +26,7 @@ internal static class OperationRoutes
             }, ct))
             .RequireAuthorization("BAL_SINALIZAR");
         api.MapPut("/bandeiras/{code}", (string code, FlagReport input, Workflow flow, ClaimsPrincipal user, CancellationToken ct) =>
-            flow.UpdateFlag(code, input.Installed, EndpointSupport.Actor(user), ct, input.BulletinId, input.MastStatus, input.Observation, input.ExecutedAt))
+            flow.UpdateFlag(code, input.Installed, EndpointSupport.Actor(user), ct, input.BulletinId, input.MastStatus, input.Observation, input.ExecutedAt, input.Swapped))
             .RequireAuthorization("BAL_SINALIZAR");
         api.MapGet("/sinalizacao/boletim", (IOfficeStore store, CancellationToken ct) =>
             store.Read(s => new FlagBulletinView(FlagBulletin.From(Workflow.Current(s))), ct)).RequireAuthorization("BAL_SINALIZAR").WithTags("Sinalização");
@@ -42,26 +42,28 @@ internal static class OperationRoutes
                 ? FlagOperations.SaveInventory(store, green, red, masts, EndpointSupport.Actor(user), ct)
                 : throw new WorkflowException("Informe as três quantidades de estoque."))
             .RequireAuthorization("BAL_SINALIZAR").WithTags("Sinalização");
-        api.MapGet("/sinalizacao/planilha", (IOfficeStore store, CancellationToken ct) => store.Read(s =>
+        api.MapGet("/sinalizacao/planilha", (Guid? boletim, IOfficeStore store, CancellationToken ct) => store.Read(s =>
         {
-            var draft = s.Bulletins.Where(b => b.Status is "APROVADO" or "EM_REVISAO")
-                .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Revision).FirstOrDefault();
-            var current = Workflow.Current(s);
-            var flags = s.Flags.Where(f => f.BulletinId == current?.Id).ToDictionary(f => f.PointCode);
-            var notes = s.FlagNotes.ToDictionary(n => n.PointCode);
-            var rows = (draft?.Points ?? []).Select(p =>
-            {
-                var flag = flags.GetValueOrDefault(p.Point.Code);
-                var note = notes.GetValueOrDefault(p.Point.Code);
-                return new FlagPlanRow(p.Point.Code, p.Point.Municipality, p.Point.Beach, flag?.Installed ?? flag?.Expected,
-                    FlagOperations.Color(p.Classification.Status), note?.MastStatus, p.Classification.Reason, note?.Observation);
-            }).Where(r => r.Next is not null && (r.Previous != r.Next || r.MastStatus is "MANUTENCAO" or "SEM_MASTRO")).ToArray();
-            return new FlagPlan(FlagBulletin.From(draft), s.FlagOperators.FirstOrDefault(o => o.Active == true), rows);
+            var bulletin = boletim is { } id ? s.Bulletins.SingleOrDefault(b => b.Id == id)
+                : s.Bulletins.Where(b => b.Status is "APROVADO" or "EM_REVISAO")
+                    .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Revision).FirstOrDefault();
+            bulletin ??= boletim is null ? s.FlagPlans.OrderByDescending(p => p.At)
+                .Select(p => s.Bulletins.SingleOrDefault(b => b.Id == p.BulletinId)).FirstOrDefault() : null;
+            if (boletim is not null && bulletin is null) throw new WorkflowException("Boletim não encontrado.", 404);
+            var plan = bulletin is null ? null : FlagOperations.CurrentPlan(s, bulletin.Id);
+            var canGenerate = bulletin?.Status is ("APROVADO" or "EM_REVISAO") && plan?.ReceivedAt is null;
+            return new FlagPlanView(FlagBulletin.From(bulletin), plan is null ? s.FlagOperators.FirstOrDefault(o => o.Active == true) : plan.Operator,
+                plan?.Rows ?? (canGenerate && bulletin is not null ? FlagOperations.PlanRows(s, bulletin) : []), plan, canGenerate);
         }, ct)).RequireAuthorization("BAL_OPERAR").WithTags("Sinalização");
+        api.MapPost("/sinalizacao/planilha", (FlagPlanRequest data, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
+            FlagOperations.SavePlan(store, data.BulletinId, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
+        api.MapPut("/sinalizacao/planilha/{id:guid}/recebimento", (Guid id, FlagPlanReceipt data, IOfficeStore store, ClaimsPrincipal user, CancellationToken ct) =>
+            FlagOperations.RecordReceipt(store, id, data.At, data.Evidence, EndpointSupport.Actor(user), ct)).RequireAuthorization("BAL_OPERAR");
         api.MapGet("/sinalizacao/retornos", ([AsParameters] PageQuery page, IOfficeStore store, CancellationToken ct) =>
             store.Read(s =>
             {
                 var bulletins = s.Bulletins.Where(b => b.PublishedAt is not null).ToDictionary(b => b.Id);
+                var plans = s.FlagPlans.ToDictionary(p => p.Id);
                 var now = DateTimeOffset.UtcNow;
                 return page.Read(s.Flags.Where(f => bulletins.ContainsKey(f.BulletinId))
                     .OrderByDescending(f => bulletins[f.BulletinId].PublishedAt).ThenBy(f => f.PointCode)
@@ -69,7 +71,9 @@ internal static class OperationRoutes
                     {
                         var bulletin = FlagBulletin.From(bulletins[f.BulletinId])!;
                         var returnedAt = f.UpdatedAt is null ? now : f.ExecutedAt ?? f.UpdatedAt.Value;
-                        return new FlagReturn(f, bulletin, returnedAt > bulletin.PublishedAt!.Value.AddHours(24));
+                        var received = f.PlanId is { } planId ? plans.GetValueOrDefault(planId)?.ReceivedAt : null;
+                        var deadline = received?.AddHours(24);
+                        return new FlagReturn(f, bulletin, deadline is not null && returnedAt > deadline, received, deadline);
                     }));
             }, ct)).RequireAuthorization("BAL_SINALIZAR").WithTags("Sinalização");
         api.MapGet("/consolidado/{year:int}", async (int year, [AsParameters] PageQuery page, [AsParameters] LocationQuery location,
@@ -114,7 +118,7 @@ internal static class OperationRoutes
         if (start > end) throw new WorkflowException("A data inicial deve ser anterior ou igual à data final.");
     }
 
-    private sealed record FlagReport(string Installed, Guid? BulletinId, string? MastStatus, string? Observation, DateTimeOffset? ExecutedAt);
+    private sealed record FlagReport(string Installed, Guid? BulletinId, string? MastStatus, string? Observation, DateTimeOffset? ExecutedAt, bool? Swapped);
     private sealed record FlagStockView(FlagStock? Inventory);
     private sealed record FlagStockInput(int? Green, int? Red, int? Masts);
     private sealed record FlagNoteInput(string MastStatus, string Observation);
@@ -122,10 +126,10 @@ internal static class OperationRoutes
     {
         public static FlagBulletin? From(Bulletin? b) => b is null ? null : new(b.Id, b.Code, b.Revision, b.End, b.PublishedAt);
     }
-    private sealed record FlagPlan(FlagBulletin? Bulletin, FlagOperator? Operator, FlagPlanRow[] Rows);
-    private sealed record FlagPlanRow(string Code, string Municipality, string Beach, string? Previous, string? Next,
-        string? MastStatus, string Reason, string? Observation);
-    private sealed record FlagReturn(Flag Flag, FlagBulletin Bulletin, bool Late);
+    private sealed record FlagPlanView(FlagBulletin? Bulletin, FlagOperator? Operator, FlagPlanRow[] Rows, FlagPlan? Saved, bool CanGenerate);
+    private sealed record FlagPlanRequest(Guid BulletinId);
+    private sealed record FlagPlanReceipt(DateTimeOffset At, string Evidence);
+    private sealed record FlagReturn(Flag Flag, FlagBulletin Bulletin, bool Late, DateTimeOffset? ReceivedAt, DateTimeOffset? Deadline);
     private sealed record FlagBulletinView(FlagBulletin? Bulletin);
     private sealed record FlagComparison(Guid BulletinId, string PointCode, string Expected, string? Installed, DateTimeOffset? UpdatedAt,
         string? MastStatus, string? Observation, DateTimeOffset? ExecutedAt, string? Municipality, string? Beach, FlagNote? Note);

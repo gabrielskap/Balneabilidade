@@ -6,13 +6,14 @@ using Balneabilidade.Application;
 
 internal static class BulletinFiles
 {
-    public static IResult Export(Bulletin bulletin, string format)
+    public static IResult Export(Bulletin bulletin, string format, PublicationDocument? archived = null)
     {
         var name = $"{bulletin.Code}-v{bulletin.Revision}";
         return format switch
         {
             "html" => Results.File(Encoding.UTF8.GetBytes(Html(bulletin)), "text/html; charset=utf-8", name + ".html"),
-            "pdf" => Results.File(Pdf(bulletin), "application/pdf", name + ".pdf"),
+            "pdf" => Results.File(archived?.Content ?? Pdf(bulletin), "application/pdf", name + ".pdf",
+                entityTag: archived is null ? null : new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{archived.Sha256}\"")),
             "xlsx" => Results.File(Excel(bulletin),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
             _ => Results.NotFound()
@@ -104,7 +105,7 @@ internal static class BulletinFiles
         return buffer.ToArray();
     }
 
-    private static byte[] Pdf(Bulletin b)
+    internal static byte[] Pdf(Bulletin b)
     {
         // Use the standard PDF Helvetica font and a byte string so byte offsets do not depend on UTF-8.
         var lines = Rows(b).Skip(1).SelectMany(row =>
@@ -158,4 +159,9 @@ internal static class BulletinFiles
         }
         yield return text;
     }
+}
+
+internal sealed class PublicationPdfRenderer : IPublicationDocumentRenderer
+{
+    public byte[] Render(Bulletin bulletin) => BulletinFiles.Pdf(bulletin);
 }
