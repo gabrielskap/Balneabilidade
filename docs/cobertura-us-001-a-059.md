@@ -2,6 +2,8 @@
 
 Avaliação da aplicação local em 15 de dezembro de 2026, com base nas histórias entregues e na planilha **Auditoria UX Balneabilidade vs. Protótipo V4**, em especial as abas **USs V4**, **Pendências para US** e **Cobertura BAL-REF**. A cobertura no protótipo é evidência de UX. A coluna **Aplicação anterior** descreve a área restrita e o portal ligados à API, que são os caminhos normais de uso.
 
+A [rastreabilidade da modelagem](modelagem-balneabilidade/README.md) abrange as histórias US_001 a US_094 e indica a origem e o destino proposto de cada campo.
+
 ## Cadastros e referências
 
 | US | História | Aplicação anterior | Entrega local e pendências |

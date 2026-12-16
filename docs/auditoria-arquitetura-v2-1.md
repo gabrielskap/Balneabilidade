@@ -32,7 +32,7 @@ A aplicação atende aos fluxos locais de Balneabilidade, com implementação pa
 
 1. Fornecer a matriz de funcionalidades do Autenticador, a arquitetura de segurança referenciada, contratos de integração e endpoints e contas de homologação. Confirmar com a CETESB o projeto React homologado, a configuração do Ingress, as camadas ArcGIS e o padrão de hospedagem. A tabela de infraestrutura do anexo contém referências a Nginx e IIS, e a seção de riscos registra decisão aberta sobre InfoÁguas apesar de o capítulo de integrações indicar WebService. [Contratos e acessos CETESB](contratos-cetesb.md)
 2. Ampliar a cobertura de interface e confrontar relatórios e classificação com a massa histórica, critérios e modelos de boletim fornecidos pela CETESB. [Matriz das histórias](cobertura-us-001-a-059.md)
-3. Com a retomada da migração autorizada, conferir o mapa de IDs e vínculos, a ordem e o conteúdo do histórico, a separação do stage e os resultados de restauração em uma instância de homologação. A v2.1 exige validar as rotinas agendadas, a trilha imutável, o tempo dos painéis e boletins e a recuperação antes da operação institucional. [Pacote de modelagem](../Modelagem_Balneabilidade_Proposta_v2/Modelagem_Balneabilidade_Proposta_v2/LEIA-ME.txt)
+3. Com a retomada da migração autorizada, conferir o mapa de IDs e vínculos, a ordem e o conteúdo do histórico, a separação do stage e os resultados de restauração em uma instância de homologação. A v2.1 exige validar as rotinas agendadas, a trilha imutável, o tempo dos painéis e boletins e a recuperação antes da operação institucional. [Decisões e rastreabilidade da modelagem](modelagem-balneabilidade/README.md)
 
 ## Validação local
 
